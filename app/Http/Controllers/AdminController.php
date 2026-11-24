@@ -19,6 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class AdminController extends Controller
 {
@@ -1175,10 +1176,61 @@ class AdminController extends Controller
     {
         if ($res = $this->verificarAccesoZapatos()) return $res;
 
-        // Obtener lista completa de categorías únicas registradas
-        $catDb = ZapatoCategoria::orderBy('nombre', 'asc')->pluck('nombre')->toArray();
-        $catZapatos = Zapato::select('categoria')->distinct()->whereNotNull('categoria')->pluck('categoria')->toArray();
+        // Obtener lista completa de categorías únicas registradas normalizadas en mayúsculas
+        $catDb = ZapatoCategoria::pluck('nombre')->map(fn($c) => mb_strtoupper(trim($c), 'UTF-8'))->filter()->toArray();
+        $catZapatos = Zapato::whereNotNull('categoria')->pluck('categoria')->map(fn($c) => mb_strtoupper(trim($c), 'UTF-8'))->filter()->toArray();
         $categorias = array_values(array_unique(array_filter(array_merge(['ZAPATO ESCOLAR'], $catDb, $catZapatos))));
+        sort($categorias, SORT_NATURAL | SORT_FLAG_CASE);
+
+        // Auto-sincronizar categorías detectadas en la tabla de zapatos hacia zapato_categorias
+        foreach ($catZapatos as $cItem) {
+            if (!empty($cItem)) {
+                ZapatoCategoria::firstOrCreate(['nombre' => $cItem]);
+            }
+        }
+
+        // Descargas previas de SICAR para Calzado
+        $descargasSicar = \App\Models\SicarDescarga::where('tipo', 'CALZADO')->get();
+        $descargaTodas = $descargasSicar->where('categoria', 'TODAS')->max('fecha_hora');
+
+        // Resumen general de métricas por categoría y cálculo de novedades posteriores a SICAR
+        $resumenCategorias = [];
+        foreach ($categorias as $catName) {
+            $descargaCat = $descargasSicar->where('categoria', $catName)->max('fecha_hora');
+            $ultimaDescarga = null;
+            if ($descargaCat && $descargaTodas) {
+                $ultimaDescarga = max($descargaCat, $descargaTodas);
+            } else {
+                $ultimaDescarga = $descargaCat ?: $descargaTodas;
+            }
+
+            $modelosCount = Zapato::where('categoria', $catName)->count();
+            $paresCount = (int) Zapato::where('categoria', $catName)->sum('cantidad');
+            $valorSum = (float) Zapato::where('categoria', $catName)->get()->sum(fn($z) => $z->cantidad * $z->precio);
+
+            if ($ultimaDescarga) {
+                $nuevosSicar = Zapato::where('categoria', $catName)
+                    ->where(function($q) use ($ultimaDescarga) {
+                        $q->where('created_at', '>', $ultimaDescarga)
+                          ->orWhere('updated_at', '>', $ultimaDescarga);
+                    })->count();
+                $tieneNuevos = ($nuevosSicar > 0);
+            } else {
+                // Si nunca se ha descargado a SICAR y tiene modelos, todo está pendiente
+                $nuevosSicar = $modelosCount;
+                $tieneNuevos = ($modelosCount > 0);
+            }
+
+            $resumenCategorias[$catName] = [
+                'nombre'           => $catName,
+                'modelos'          => $modelosCount,
+                'pares'            => $paresCount,
+                'valor'            => $valorSum,
+                'ultima_descarga'  => $ultimaDescarga,
+                'nuevos_sicar'     => $nuevosSicar,
+                'tiene_nuevos'     => $tieneNuevos,
+            ];
+        }
 
         // Determinar si hay una categoría abierta o si están cerradas con persistencia por usuario
         $categoriaActiva = null;
@@ -1187,12 +1239,15 @@ class AdminController extends Controller
         if ($request->has('categoria')) {
             $catVal = trim((string)$request->input('categoria'));
             if ($catVal !== '') {
-                $catUpper = strtoupper($catVal);
-                if (in_array($catUpper, $categorias)) {
-                    $categoriaActiva = $catUpper;
-                } else {
-                    $categoriaActiva = $categorias[0] ?? null;
+                $catUpper = mb_strtoupper($catVal, 'UTF-8');
+                $matchedCat = null;
+                foreach ($categorias as $c) {
+                    if (mb_strtoupper(trim($c), 'UTF-8') === $catUpper) {
+                        $matchedCat = $c;
+                        break;
+                    }
                 }
+                $categoriaActiva = $matchedCat ?? ($categorias[0] ?? null);
                 if ($categoriaActiva) {
                     Cache::forever($userCacheKey, $categoriaActiva);
                 }
@@ -1207,8 +1262,16 @@ class AdminController extends Controller
             if ($lastSavedCat === '') {
                 // El usuario había cerrado explícitamente la categoría
                 $categoriaActiva = null;
-            } elseif (!empty($lastSavedCat) && in_array($lastSavedCat, $categorias)) {
-                $categoriaActiva = $lastSavedCat;
+            } elseif (!empty($lastSavedCat)) {
+                $lastSavedUpper = mb_strtoupper(trim($lastSavedCat), 'UTF-8');
+                $matchedCat = null;
+                foreach ($categorias as $c) {
+                    if (mb_strtoupper(trim($c), 'UTF-8') === $lastSavedUpper) {
+                        $matchedCat = $c;
+                        break;
+                    }
+                }
+                $categoriaActiva = $matchedCat ?? ($categorias[0] ?? 'ZAPATO ESCOLAR');
             } else {
                 // Por defecto abre la primera categoría si no hay recuerdo previo
                 $categoriaActiva = $categorias[0] ?? 'ZAPATO ESCOLAR';
@@ -1218,47 +1281,75 @@ class AdminController extends Controller
             }
         }
 
-        // Resumen general de métricas por categoría para las tarjetas
-        $resumenCategorias = [];
-        foreach ($categorias as $catName) {
-            $resumenCategorias[$catName] = [
-                'nombre'  => $catName,
-                'modelos' => Zapato::where('categoria', $catName)->count(),
-                'pares'   => (int) Zapato::where('categoria', $catName)->sum('cantidad'),
-                'valor'   => (float) Zapato::where('categoria', $catName)->get()->sum(fn($z) => $z->cantidad * $z->precio),
-            ];
-        }
+        $search = $request->filled('search') ? trim((string)$request->input('search')) : null;
+        $buscarTodas = $request->boolean('buscar_todas');
+        $coincidenciasOtrasCategorias = collect();
 
-        if ($categoriaActiva) {
-            $query = Zapato::query()->where('categoria', $categoriaActiva);
+        if ($search) {
+            $query = Zapato::query();
+            if (!$buscarTodas && $categoriaActiva) {
+                $query->where('categoria', $categoriaActiva);
 
-            if ($request->filled('search')) {
-                $search = $request->input('search');
-                $query->where(function ($q) use ($search) {
+                // Detectar si hay coincidencias en otras categorías para asistir al usuario
+                $coincidenciasOtrasCategorias = Zapato::where('categoria', '!=', $categoriaActiva)
+                    ->where(function ($q) use ($search) {
+                        $q->where('estilo', 'like', "%{$search}%")
+                          ->orWhere('numero', 'like', "%{$search}%")
+                          ->orWhere('color', 'like', "%{$search}%")
+                          ->orWhere('material', 'like', "%{$search}%")
+                          ->orWhere('bordado', 'like', "%{$search}%")
+                          ->orWhere('categoria', 'like', "%{$search}%")
+                          ->orWhere('clave', 'like', "%{$search}%");
+                    })
+                    ->select('categoria', DB::raw('count(*) as total'))
+                    ->groupBy('categoria')
+                    ->pluck('total', 'categoria');
+            }
+
+            $query->where(function ($q) use ($search) {
+                $q->where('estilo', 'like', "%{$search}%")
+                  ->orWhere('numero', 'like', "%{$search}%")
+                  ->orWhere('color', 'like', "%{$search}%")
+                  ->orWhere('material', 'like', "%{$search}%")
+                  ->orWhere('bordado', 'like', "%{$search}%")
+                  ->orWhere('categoria', 'like', "%{$search}%")
+                  ->orWhere('clave', 'like', "%{$search}%");
+            });
+
+            $zapatos = $query->orderBy('created_at', 'desc')->paginate(12)->withQueryString();
+
+            if ($buscarTodas || !$categoriaActiva) {
+                $totalModelos = $zapatos->total();
+                $totalPares = Zapato::where(function ($q) use ($search) {
                     $q->where('estilo', 'like', "%{$search}%")
                       ->orWhere('numero', 'like', "%{$search}%")
                       ->orWhere('color', 'like', "%{$search}%")
-                      ->orWhere('material', 'like', "%{$search}%");
-                });
+                      ->orWhere('material', 'like', "%{$search}%")
+                      ->orWhere('bordado', 'like', "%{$search}%")
+                      ->orWhere('categoria', 'like', "%{$search}%")
+                      ->orWhere('clave', 'like', "%{$search}%");
+                })->sum('cantidad');
+                $valorTotalInventario = 0;
+            } else {
+                $totalModelos = Zapato::where('categoria', $categoriaActiva)->count();
+                $totalPares = Zapato::where('categoria', $categoriaActiva)->sum('cantidad');
+                $valorTotalInventario = Zapato::where('categoria', $categoriaActiva)->get()->sum(fn($z) => $z->cantidad * $z->precio);
             }
-
-            $zapatos = $query->orderBy('created_at', 'desc')->paginate(12);
-
-            // Métricas de inventario filtradas exclusivamente por la categoría activa
+        } elseif ($categoriaActiva) {
+            $query = Zapato::query()->where('categoria', $categoriaActiva);
+            $zapatos = $query->orderBy('created_at', 'desc')->paginate(12)->withQueryString();
             $totalModelos = Zapato::where('categoria', $categoriaActiva)->count();
             $totalPares = Zapato::where('categoria', $categoriaActiva)->sum('cantidad');
-            $valorTotalInventario = Zapato::where('categoria', $categoriaActiva)->get()->sum(function ($z) {
-                return $z->cantidad * $z->precio;
-            });
+            $valorTotalInventario = Zapato::where('categoria', $categoriaActiva)->get()->sum(fn($z) => $z->cantidad * $z->precio);
         } else {
-            // Si la categoría está cerrada, no cargar zapatos individuales
+            // Si la categoría está cerrada y no hay búsqueda, no cargar zapatos individuales
             $zapatos = Zapato::query()->where('id', 0)->paginate(12);
             $totalModelos = 0;
             $totalPares = 0;
             $valorTotalInventario = 0;
         }
 
-        return view('Admin.zapatos.index', compact('zapatos', 'totalModelos', 'totalPares', 'valorTotalInventario', 'categorias', 'categoriaActiva', 'resumenCategorias'));
+        return view('Admin.zapatos.index', compact('zapatos', 'totalModelos', 'totalPares', 'valorTotalInventario', 'categorias', 'categoriaActiva', 'resumenCategorias', 'coincidenciasOtrasCategorias'));
     }
 
     /**
@@ -1271,7 +1362,7 @@ class AdminController extends Controller
             'nombre' => 'required|string|max:100',
         ]);
 
-        $nombreClean = strtoupper(trim($request->nombre));
+        $nombreClean = mb_strtoupper(trim($request->nombre), 'UTF-8');
         if (!empty($nombreClean)) {
             ZapatoCategoria::firstOrCreate(['nombre' => $nombreClean]);
         }
@@ -1909,7 +2000,7 @@ class AdminController extends Controller
     {
         if ($res = $this->verificarAccesoZapatos()) return $res;
         try {
-            $categoria = strtoupper(trim((string) $request->input('categoria', 'ZAPATO ESCOLAR')));
+            $categoria = mb_strtoupper(trim((string) $request->input('categoria', 'ZAPATO ESCOLAR')), 'UTF-8');
             if (empty($categoria)) $categoria = 'ZAPATO ESCOLAR';
             ZapatoCategoria::firstOrCreate(['nombre' => $categoria]);
 
@@ -2138,10 +2229,61 @@ class AdminController extends Controller
     {
         if ($res = $this->verificarAccesoRopa()) return $res;
 
-        // Obtener lista completa de categorías únicas registradas
-        $catDb = RopaCategoria::orderBy('nombre', 'asc')->pluck('nombre')->toArray();
-        $catRopas = Ropa::select('categoria')->distinct()->whereNotNull('categoria')->pluck('categoria')->toArray();
+        // Obtener lista completa de categorías únicas registradas normalizadas en mayúsculas
+        $catDb = RopaCategoria::pluck('nombre')->map(fn($c) => mb_strtoupper(trim($c), 'UTF-8'))->filter()->toArray();
+        $catRopas = Ropa::whereNotNull('categoria')->pluck('categoria')->map(fn($c) => mb_strtoupper(trim($c), 'UTF-8'))->filter()->toArray();
         $categorias = array_values(array_unique(array_filter(array_merge(['ROPA DIVERSA'], $catDb, $catRopas))));
+        sort($categorias, SORT_NATURAL | SORT_FLAG_CASE);
+
+        // Auto-sincronizar categorías detectadas en la tabla de ropa hacia ropa_categorias
+        foreach ($catRopas as $cItem) {
+            if (!empty($cItem)) {
+                RopaCategoria::firstOrCreate(['nombre' => $cItem]);
+            }
+        }
+
+        // Descargas previas de SICAR para Ropa
+        $descargasSicar = \App\Models\SicarDescarga::where('tipo', 'ROPA')->get();
+        $descargaTodas = $descargasSicar->where('categoria', 'TODAS')->max('fecha_hora');
+
+        // Resumen general de métricas por categoría y cálculo de novedades posteriores a SICAR
+        $resumenCategorias = [];
+        foreach ($categorias as $catName) {
+            $descargaCat = $descargasSicar->where('categoria', $catName)->max('fecha_hora');
+            $ultimaDescarga = null;
+            if ($descargaCat && $descargaTodas) {
+                $ultimaDescarga = max($descargaCat, $descargaTodas);
+            } else {
+                $ultimaDescarga = $descargaCat ?: $descargaTodas;
+            }
+
+            $modelosCount = Ropa::where('categoria', $catName)->count();
+            $prendasCount = (int) Ropa::where('categoria', $catName)->sum('cantidad');
+            $valorSum = (float) Ropa::where('categoria', $catName)->get()->sum(fn($r) => $r->cantidad * $r->precio);
+
+            if ($ultimaDescarga) {
+                $nuevosSicar = Ropa::where('categoria', $catName)
+                    ->where(function($q) use ($ultimaDescarga) {
+                        $q->where('created_at', '>', $ultimaDescarga)
+                          ->orWhere('updated_at', '>', $ultimaDescarga);
+                    })->count();
+                $tieneNuevos = ($nuevosSicar > 0);
+            } else {
+                // Si nunca se ha descargado a SICAR y tiene modelos, todo está pendiente
+                $nuevosSicar = $modelosCount;
+                $tieneNuevos = ($modelosCount > 0);
+            }
+
+            $resumenCategorias[$catName] = [
+                'nombre'           => $catName,
+                'modelos'          => $modelosCount,
+                'prendas'          => $prendasCount,
+                'valor'            => $valorSum,
+                'ultima_descarga'  => $ultimaDescarga,
+                'nuevos_sicar'     => $nuevosSicar,
+                'tiene_nuevos'     => $tieneNuevos,
+            ];
+        }
 
         // Determinar si hay una categoría abierta o si están cerradas con persistencia por usuario
         $categoriaActiva = null;
@@ -2150,12 +2292,15 @@ class AdminController extends Controller
         if ($request->has('categoria')) {
             $catVal = trim((string)$request->input('categoria'));
             if ($catVal !== '') {
-                $catUpper = strtoupper($catVal);
-                if (in_array($catUpper, $categorias)) {
-                    $categoriaActiva = $catUpper;
-                } else {
-                    $categoriaActiva = $categorias[0] ?? null;
+                $catUpper = mb_strtoupper($catVal, 'UTF-8');
+                $matchedCat = null;
+                foreach ($categorias as $c) {
+                    if (mb_strtoupper(trim($c), 'UTF-8') === $catUpper) {
+                        $matchedCat = $c;
+                        break;
+                    }
                 }
+                $categoriaActiva = $matchedCat ?? ($categorias[0] ?? null);
                 if ($categoriaActiva) {
                     Cache::forever($userCacheKey, $categoriaActiva);
                 }
@@ -2170,8 +2315,16 @@ class AdminController extends Controller
             if ($lastSavedCat === '') {
                 // El usuario había cerrado explícitamente la categoría
                 $categoriaActiva = null;
-            } elseif (!empty($lastSavedCat) && in_array($lastSavedCat, $categorias)) {
-                $categoriaActiva = $lastSavedCat;
+            } elseif (!empty($lastSavedCat)) {
+                $lastSavedUpper = mb_strtoupper(trim($lastSavedCat), 'UTF-8');
+                $matchedCat = null;
+                foreach ($categorias as $c) {
+                    if (mb_strtoupper(trim($c), 'UTF-8') === $lastSavedUpper) {
+                        $matchedCat = $c;
+                        break;
+                    }
+                }
+                $categoriaActiva = $matchedCat ?? ($categorias[0] ?? 'ROPA DIVERSA');
             } else {
                 // Por defecto abre la primera categoría si no hay recuerdo previo
                 $categoriaActiva = $categorias[0] ?? 'ROPA DIVERSA';
@@ -2181,49 +2334,78 @@ class AdminController extends Controller
             }
         }
 
-        // Resumen general de métricas por categoría para las tarjetas
-        $resumenCategorias = [];
-        foreach ($categorias as $catName) {
-            $resumenCategorias[$catName] = [
-                'nombre'  => $catName,
-                'modelos' => Ropa::where('categoria', $catName)->count(),
-                'prendas' => (int) Ropa::where('categoria', $catName)->sum('cantidad'),
-                'valor'   => (float) Ropa::where('categoria', $catName)->get()->sum(fn($r) => $r->cantidad * $r->precio),
-            ];
-        }
+        $search = $request->filled('search') ? trim((string)$request->input('search')) : null;
+        $buscarTodas = $request->boolean('buscar_todas');
+        $coincidenciasOtrasCategorias = collect();
 
-        if ($categoriaActiva) {
-            $query = Ropa::query()->where('categoria', $categoriaActiva);
+        if ($search) {
+            $query = Ropa::query();
+            if (!$buscarTodas && $categoriaActiva) {
+                $query->where('categoria', $categoriaActiva);
 
-            if ($request->filled('search')) {
-                $search = $request->input('search');
-                $query->where(function ($q) use ($search) {
+                // Detectar si hay coincidencias en otras categorías para asistir al usuario
+                $coincidenciasOtrasCategorias = Ropa::where('categoria', '!=', $categoriaActiva)
+                    ->where(function ($q) use ($search) {
+                        $q->where('marca', 'like', "%{$search}%")
+                          ->orWhere('talla', 'like', "%{$search}%")
+                          ->orWhere('estilo', 'like', "%{$search}%")
+                          ->orWhere('color', 'like', "%{$search}%")
+                          ->orWhere('categoria', 'like', "%{$search}%")
+                          ->orWhere('codigo_barras', 'like', "%{$search}%")
+                          ->orWhere('art', 'like', "%{$search}%")
+                          ->orWhere('clave', 'like', "%{$search}%");
+                    })
+                    ->select('categoria', DB::raw('count(*) as total'))
+                    ->groupBy('categoria')
+                    ->pluck('total', 'categoria');
+            }
+
+            $query->where(function ($q) use ($search) {
+                $q->where('marca', 'like', "%{$search}%")
+                  ->orWhere('talla', 'like', "%{$search}%")
+                  ->orWhere('estilo', 'like', "%{$search}%")
+                  ->orWhere('color', 'like', "%{$search}%")
+                  ->orWhere('categoria', 'like', "%{$search}%")
+                  ->orWhere('codigo_barras', 'like', "%{$search}%")
+                  ->orWhere('art', 'like', "%{$search}%")
+                  ->orWhere('clave', 'like', "%{$search}%");
+            });
+
+            $ropas = $query->orderBy('created_at', 'desc')->paginate(12)->withQueryString();
+
+            if ($buscarTodas || !$categoriaActiva) {
+                $totalModelos = $ropas->total();
+                $totalPrendas = Ropa::where(function ($q) use ($search) {
                     $q->where('marca', 'like', "%{$search}%")
                       ->orWhere('talla', 'like', "%{$search}%")
                       ->orWhere('estilo', 'like', "%{$search}%")
                       ->orWhere('color', 'like', "%{$search}%")
+                      ->orWhere('categoria', 'like', "%{$search}%")
+                      ->orWhere('codigo_barras', 'like', "%{$search}%")
                       ->orWhere('art', 'like', "%{$search}%")
-                      ->orWhere('codigo_barras', 'like', "%{$search}%");
-                });
+                      ->orWhere('clave', 'like', "%{$search}%");
+                })->sum('cantidad');
+                $valorTotalInventario = 0;
+            } else {
+                $totalModelos = Ropa::where('categoria', $categoriaActiva)->count();
+                $totalPrendas = Ropa::where('categoria', $categoriaActiva)->sum('cantidad');
+                $valorTotalInventario = Ropa::where('categoria', $categoriaActiva)->get()->sum(fn($r) => $r->cantidad * $r->precio);
             }
-
-            $ropas = $query->orderBy('created_at', 'desc')->paginate(12);
-
-            // Métricas de inventario filtradas exclusivamente por la categoría activa
+        } elseif ($categoriaActiva) {
+            $query = Ropa::query()->where('categoria', $categoriaActiva);
+            $ropas = $query->orderBy('created_at', 'desc')->paginate(12)->withQueryString();
             $totalModelos = Ropa::where('categoria', $categoriaActiva)->count();
             $totalPrendas = Ropa::where('categoria', $categoriaActiva)->sum('cantidad');
-            $valorTotalInventario = Ropa::where('categoria', $categoriaActiva)->get()->sum(function ($r) {
-                return $r->cantidad * $r->precio;
-            });
+            $valorTotalInventario = Ropa::where('categoria', $categoriaActiva)->get()->sum(fn($r) => $r->cantidad * $r->precio);
         } else {
-            // Si la categoría está cerrada, no cargar ropa individual
+            // Si la categoría está cerrada y no hay búsqueda, no cargar ropa individual
             $ropas = Ropa::query()->where('id', 0)->paginate(12);
             $totalModelos = 0;
             $totalPrendas = 0;
             $valorTotalInventario = 0;
         }
 
-        return view('Admin.ropa.index', compact('ropas', 'totalModelos', 'totalPrendas', 'valorTotalInventario', 'categorias', 'categoriaActiva', 'resumenCategorias'));
+        return view('Admin.ropa.index', compact('ropas', 'totalModelos', 'totalPrendas', 'valorTotalInventario', 'categorias', 'categoriaActiva', 'resumenCategorias', 'coincidenciasOtrasCategorias'));
     }
 
     /**
@@ -2236,7 +2418,7 @@ class AdminController extends Controller
             'nombre' => 'required|string|max:100',
         ]);
 
-        $nombreClean = strtoupper(trim($request->nombre));
+        $nombreClean = mb_strtoupper(trim($request->nombre), 'UTF-8');
         if (!empty($nombreClean)) {
             RopaCategoria::firstOrCreate(['nombre' => $nombreClean]);
         }
@@ -2610,7 +2792,7 @@ class AdminController extends Controller
     {
         if ($res = $this->verificarAccesoRopa()) return $res;
         try {
-            $categoria = strtoupper(trim((string) $request->input('categoria', 'ROPA DIVERSA')));
+            $categoria = mb_strtoupper(trim((string) $request->input('categoria', 'ROPA DIVERSA')), 'UTF-8');
             if (empty($categoria)) $categoria = 'ROPA DIVERSA';
             RopaCategoria::firstOrCreate(['nombre' => $categoria]);
 

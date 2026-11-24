@@ -73,7 +73,8 @@ class PrincipalController extends Controller
             $buscar = $request->buscar;
             $consulta->where(function ($q) use ($buscar) {
                 $q->where('nombre', 'like', "%{$buscar}%")
-                  ->orWhere('descripcion', 'like', "%{$buscar}%");
+                  ->orWhere('descripcion', 'like', "%{$buscar}%")
+                  ->orWhere('categoria', 'like', "%{$buscar}%");
             });
         }
 
@@ -146,7 +147,7 @@ class PrincipalController extends Controller
 
         $totalTodos = Producto::activo()->count();
 
-        // Conteo por categoría oficial (respetando las 6 categorías fijas)
+        // Conteo por categoría oficial y categorías dinámicas (para no ocultar ninguna categoría en producción)
         $rawCounts = Producto::activo()
             ->select('categoria', DB::raw('count(*) as total'))
             ->groupBy('categoria')
@@ -163,7 +164,27 @@ class PrincipalController extends Controller
                     }
                 }
             }
-            $categoriasConConteo->put($nombreOficial, $total);
+            if ($total > 0) {
+                $categoriasConConteo->put($nombreOficial, $total);
+            }
+        }
+
+        // Incorporar cualquier otra categoría existente en la BD para que no quede oculta
+        foreach ($rawCounts as $rawCat => $count) {
+            $rawTrim = trim($rawCat);
+            if (empty($rawTrim) || $count <= 0) continue;
+            $yaMapeada = false;
+            foreach ($oficialesMap as $oficial => $variaciones) {
+                foreach ($variaciones as $v) {
+                    if (mb_strtolower($rawTrim) === mb_strtolower(trim($v))) {
+                        $yaMapeada = true;
+                        break 2;
+                    }
+                }
+            }
+            if (!$yaMapeada) {
+                $categoriasConConteo->put($rawTrim, $count);
+            }
         }
 
         $categorias = $categoriasConConteo->keys();

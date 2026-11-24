@@ -80,23 +80,51 @@
 
         <!-- Barra de Gestión y Selección Única de Categorías de Calzado -->
         <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-            <div class="flex flex-wrap items-center gap-2 overflow-x-auto pb-2 xl:pb-0 scrollbar-thin">
-                <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400 whitespace-nowrap flex items-center space-x-1 mr-1">
+            <div class="flex flex-wrap items-center gap-2 overflow-x-auto pb-2 xl:pb-0 scrollbar-thin flex-1" id="contenedorBotonesCategoriasZapatos">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400 whitespace-nowrap flex items-center space-x-1 mr-1 shrink-0">
                     <svg class="w-4 h-4 text-amber-600 inline" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 11h.01M7 15h.01M13 7h7M13 11h7M13 15h7M3 7h2v10H3z"/>
                     </svg>
                     <span>Categorías:</span>
                 </span>
+
+                <!-- Buscador Rápido de Categorías para no perderse ninguna -->
+                <div class="relative w-44 shrink-0 mr-1">
+                    <input type="text" id="filtroRapidoCategoriasZap" oninput="filtrarBotonesCategoriasZapatos(this.value)" placeholder="🔍 Filtrar categoría..." class="w-full pl-7 pr-2 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-amber-500">
+                    <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                </div>
                 
                 @foreach($categorias as $cat)
                     @php
-                        $esActiva = ($categoriaActiva && strtoupper(trim($cat)) === strtoupper(trim($categoriaActiva)));
+                        $esActiva = ($categoriaActiva && mb_strtoupper(trim($cat), 'UTF-8') === mb_strtoupper(trim($categoriaActiva), 'UTF-8'));
+                        $metaCat = $resumenCategorias[$cat] ?? null;
+                        $tieneNuevos = $metaCat['tiene_nuevos'] ?? false;
+                        $cantNuevos = $metaCat['nuevos_sicar'] ?? 0;
+                        
+                        if ($esActiva) {
+                            $btnColor = $tieneNuevos 
+                                ? 'bg-amber-950 text-amber-300 shadow-md ring-2 ring-emerald-400 border border-emerald-400' 
+                                : 'bg-amber-950 text-amber-300 shadow-md ring-2 ring-amber-800';
+                        } else {
+                            $btnColor = $tieneNuevos 
+                                ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-2 border-emerald-500 shadow-xs font-extrabold ring-1 ring-emerald-300' 
+                                : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200';
+                        }
                     @endphp
                     <a href="{{ route('admin.zapatos', ['categoria' => $cat]) }}" 
-                       class="px-4 py-2 rounded-xl text-xs md:text-sm font-bold transition-all whitespace-nowrap flex items-center space-x-1.5 {{ $esActiva ? 'bg-amber-950 text-amber-300 shadow-md ring-2 ring-amber-800' : 'bg-slate-100 hover:bg-slate-200 text-slate-700' }}">
+                       data-cat-nombre="{{ mb_strtolower($cat, 'UTF-8') }}"
+                       class="btn-categoria-zapato px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold transition-all whitespace-nowrap flex items-center space-x-1.5 {{ $btnColor }}"
+                       title="{{ $cat }} — {{ $tieneNuevos ? ($cantNuevos.' artículo(s) agregado(s) tras descargar SICAR') : 'Al día con SICAR' }}">
                         <span>{{ $cat }}</span>
+                        @if($tieneNuevos)
+                            <span class="inline-flex items-center px-1.5 py-0.2 rounded-full text-[10px] font-black {{ $esActiva ? 'bg-emerald-400 text-slate-950' : 'bg-emerald-600 text-white' }} shadow-xs animate-pulse" title="{{ $cantNuevos }} artículos agregados/actualizados después de la última descarga de Excel para SICAR">
+                                ✨ +{{ $cantNuevos }}
+                            </span>
+                        @endif
                         @if($esActiva)
-                            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse" title="Categoría abierta"></span>
+                            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse ml-0.5" title="Categoría abierta"></span>
                         @endif
                     </a>
                 @endforeach
@@ -152,16 +180,36 @@
                 <!-- Grid de Tarjetas de Categorías Disponibles para Abrir / Reabrir -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-6 text-left">
                     @foreach($resumenCategorias as $catKey => $resCat)
-                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between hover:shadow-md transition-all">
+                        @php
+                            $tieneNuevos = $resCat['tiene_nuevos'] ?? false;
+                            $cantNuevos = $resCat['nuevos_sicar'] ?? 0;
+                            $ultimaFmt = $resCat['ultima_descarga'] ? $resCat['ultima_descarga']->format('d/m/Y H:i') : null;
+                        @endphp
+                        <div class="bg-white p-5 rounded-2xl {{ $tieneNuevos ? 'border-2 border-emerald-400 bg-emerald-50/20 shadow-md ring-1 ring-emerald-300' : 'border border-slate-200 shadow-sm' }} flex flex-col justify-between hover:shadow-md transition-all">
                             <div>
                                 <div class="flex items-center justify-between mb-2">
                                     <span class="font-mono font-black text-amber-950 bg-amber-100 px-3 py-1 rounded-lg border border-amber-300 text-xs">
                                         {{ $resCat['nombre'] }}
                                     </span>
-                                    <span class="text-[10px] uppercase font-bold text-slate-400">Cerrada</span>
+                                    @if($tieneNuevos)
+                                        <span class="inline-flex items-center space-x-1 text-[10px] uppercase font-black bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-300 shadow-2xs animate-pulse">
+                                            <span>✨</span><span>+{{ $cantNuevos }} Nuevos SICAR</span>
+                                        </span>
+                                    @else
+                                        <span class="text-[10px] uppercase font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200">Al día SICAR</span>
+                                    @endif
                                 </div>
-                                                                <p class="flex justify-between"><span>Modelos:</span> <strong class="text-slate-900">{{ $resCat['modelos'] }}</strong></p>
+                                <div class="space-y-1 text-xs text-slate-600 mt-3">
+                                    <p class="flex justify-between"><span>Modelos:</span> <strong class="text-slate-900">{{ $resCat['modelos'] }}</strong></p>
                                     <p class="flex justify-between"><span>Total Pares (Exist.):</span> <strong class="text-emerald-700">{{ number_format($resCat['pares']) }}</strong></p>
+                                    @if($tieneNuevos)
+                                        <p class="flex justify-between text-emerald-800 font-extrabold bg-emerald-100/70 px-2 py-1 rounded-lg mt-1">
+                                            <span>Novedades tras descarga:</span> <span>{{ $cantNuevos }}</span>
+                                        </p>
+                                    @endif
+                                    <p class="flex justify-between text-[11px] text-slate-400 mt-1">
+                                        <span>Última descarga SICAR:</span> <strong>{{ $ultimaFmt ?? 'Nunca descargado' }}</strong>
+                                    </p>
                                     @if(auth()->check() && in_array(auth()->user()->id, [1, 2]))
                                         <p class="flex justify-between"><span>Valor Total:</span> <strong class="text-slate-900">$ {{ number_format($resCat['valor'], 2, '.', ',') }}</strong></p>
                                     @endif
@@ -256,23 +304,54 @@
                 <!-- Barra de Búsqueda de Inventario -->
                 <div class="p-6 border-b border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-4">
                     <div>
-                        <h2 class="serif-title text-xl font-bold text-slate-900">Catálogo de Zapatos en <span class="text-amber-900 underline">{{ $categoriaActiva }}</span></h2>
+                        <h2 class="serif-title text-xl font-bold text-slate-900">
+                            @if(request('buscar_todas'))
+                                Catálogo de Zapatos <span class="text-indigo-900 underline">(Todas las Categorías)</span>
+                            @else
+                                Catálogo de Zapatos en <span class="text-amber-900 underline">{{ $categoriaActiva }}</span>
+                            @endif
+                        </h2>
                         <p class="text-xs text-slate-500 mt-0.5">Listado ordenado por Clave Alterna, Descripción, Precio y Stock.</p>
                     </div>
                     
-                    <form action="{{ route('admin.zapatos') }}" method="GET" class="w-full sm:w-80 flex items-center space-x-2">
-                        <input type="hidden" name="categoria" value="{{ $categoriaActiva }}">
+                    <form action="{{ route('admin.zapatos') }}" method="GET" class="w-full sm:w-96 flex items-center space-x-2">
+                        @if(!request('buscar_todas') && $categoriaActiva)
+                            <input type="hidden" name="categoria" value="{{ $categoriaActiva }}">
+                        @endif
                         <div class="relative w-full">
-                            <input type="text" name="search" value="{{ request('search') }}" placeholder="Buscar clave, estilo, talla, color..." class="w-full pl-9 pr-4 py-2.5 text-xs font-semibold border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-slate-900 outline-none">
+                            <input type="text" name="search" value="{{ request('search') }}" placeholder="Buscar clave, estilo, talla, color, categoría..." class="w-full pl-9 pr-4 py-2.5 text-xs font-semibold border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-slate-900 outline-none">
                             <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                             </svg>
                         </div>
                         @if(request('search'))
-                            <a href="{{ route('admin.zapatos', ['categoria' => $categoriaActiva]) }}" class="text-xs text-slate-500 hover:text-slate-800 font-bold underline">Limpiar</a>
+                            <a href="{{ route('admin.zapatos', ['categoria' => $categoriaActiva]) }}" class="text-xs text-slate-500 hover:text-slate-800 font-bold underline shrink-0">Limpiar</a>
                         @endif
                     </form>
                 </div>
+
+                {{-- Banner de Coincidencias en Otras Categorías --}}
+                @if(isset($coincidenciasOtrasCategorias) && $coincidenciasOtrasCategorias->isNotEmpty())
+                    <div class="mx-6 mt-4 p-4 bg-indigo-50 border-2 border-indigo-200 rounded-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-xs text-indigo-950 shadow-xs animate-fade-in">
+                        <div class="flex items-center space-x-2.5">
+                            <span class="text-xl shrink-0">💡</span>
+                            <div>
+                                <p class="font-bold text-indigo-900">Se encontraron coincidencias para "{{ request('search') }}" en otras categorías de calzado:</p>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                    @foreach($coincidenciasOtrasCategorias as $catMatch => $countMatch)
+                                        <a href="{{ route('admin.zapatos', ['categoria' => $catMatch, 'search' => request('search')]) }}" class="inline-flex items-center space-x-1 px-2.5 py-1 bg-white hover:bg-indigo-100 border border-indigo-300 rounded-lg text-indigo-800 font-extrabold shadow-2xs transition-all">
+                                            <span>📂 {{ $catMatch }}</span>
+                                            <span class="bg-indigo-200 text-indigo-900 px-1.5 py-0.2 rounded-full text-[10px] font-black">{{ $countMatch }}</span>
+                                        </a>
+                                    @endforeach
+                                </div>
+                            </div>
+                        </div>
+                        <a href="{{ route('admin.zapatos', ['search' => request('search'), 'buscar_todas' => 1]) }}" class="inline-flex items-center space-x-1.5 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs rounded-xl shadow transition-all shrink-0">
+                            <span>🌐 Ver en todas las categorías</span>
+                        </a>
+                    </div>
+                @endif
 
                 @if($zapatos->isEmpty())
                     <div class="text-center py-16 px-4">
@@ -1470,6 +1549,13 @@
                 btn.innerText = 'Guardar Clave API';
                 console.error(err);
                 alert('Ocurrió un error al guardar la clave API.');
+            });
+        }
+        function filtrarBotonesCategoriasZapatos(q) {
+            const term = (q || '').trim().toLowerCase();
+            document.querySelectorAll('.btn-categoria-zapato').forEach(el => {
+                const cat = el.getAttribute('data-cat-nombre') || '';
+                el.style.display = (!term || cat.includes(term)) ? 'inline-flex' : 'none';
             });
         }
     </script>
