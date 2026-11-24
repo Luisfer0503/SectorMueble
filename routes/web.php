@@ -169,4 +169,8 @@ Route::prefix('admin')->middleware('es_admin')->group(function () {
 
     Route::get('/politicas-envio', [AdminController::class, 'politicasEnvioIndex'])->name('admin.politicas_envio');
     Route::post('/politicas-envio/actualizar', [AdminController::class, 'politicasEnvioActualizar'])->name('admin.politicas_envio.actualizar');
+
+    // Buscador Universal Exclusivo para Usuario 1
+    Route::get('/buscador-universal', [AdminController::class, 'buscadorUniversal'])->name('admin.buscador_universal');
+    Route::get('/buscador-universal/ajax', [AdminController::class, 'buscadorUniversalAjax'])->name('admin.buscador_universal.ajax');
 });

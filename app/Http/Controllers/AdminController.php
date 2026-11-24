@@ -3023,6 +3023,190 @@ class AdminController extends Controller
 
         return redirect()->route('admin.ropa', ['categoria' => $catRedirect])->with('success', 'Prenda eliminada del inventario.');
     }
+
+    /**
+     * Buscador Universal exclusivo para el Usuario 1.
+     * Busca en Calzado (Zapatos), Ropa (Prendas) y Muebles (Catálogo),
+     * indicando explícitamente la categoría y proporcionando enlace directo.
+     */
+    public function buscadorUniversal(Request $request)
+    {
+        if (!auth()->check() || (int)auth()->user()->id !== 1) {
+            abort(403, 'Acceso restringido exclusivamente al Administrador Principal (Usuario 1).');
+        }
+
+        $query = trim((string)$request->input('q', ''));
+        $tipoFiltro = strtolower(trim((string)$request->input('tipo', 'todos')));
+
+        $resultados = $this->ejecutarBusquedaUniversal($query, $tipoFiltro);
+
+        return view('Admin.buscador_universal', compact('query', 'tipoFiltro', 'resultados'));
+    }
+
+    /**
+     * Endpoint AJAX para el Buscador Universal (autocompletado / búsqueda en vivo).
+     */
+    public function buscadorUniversalAjax(Request $request)
+    {
+        if (!auth()->check() || (int)auth()->user()->id !== 1) {
+            return response()->json(['error' => 'No autorizado'], 403);
+        }
+
+        $query = trim((string)$request->input('q', ''));
+        $tipoFiltro = strtolower(trim((string)$request->input('tipo', 'todos')));
+
+        $resultados = $this->ejecutarBusquedaUniversal($query, $tipoFiltro);
+
+        return response()->json([
+            'success'    => true,
+            'query'      => $query,
+            'total'      => count($resultados),
+            'resultados' => $resultados,
+        ]);
+    }
+
+    /**
+     * Lógica unificada de búsqueda universal en Zapatos, Ropas y Muebles.
+     */
+    private function ejecutarBusquedaUniversal(string $query, string $tipoFiltro = 'todos'): array
+    {
+        $resultados = [];
+        if ($query === '') {
+            return $resultados;
+        }
+
+        $term = $query;
+        $termLower = mb_strtolower($term, 'UTF-8');
+
+        // 1. CALZADO (Zapatos)
+        if (in_array($tipoFiltro, ['todos', 'calzado', 'zapatos'])) {
+            $zapatosQuery = Zapato::query();
+            $zapatosQuery->where(function ($q) use ($term) {
+                $q->where('estilo', 'like', "%{$term}%")
+                  ->orWhere('numero', 'like', "%{$term}%")
+                  ->orWhere('color', 'like', "%{$term}%")
+                  ->orWhere('material', 'like', "%{$term}%")
+                  ->orWhere('bordado', 'like', "%{$term}%")
+                  ->orWhere('categoria', 'like', "%{$term}%")
+                  ->orWhere('clave', 'like', "%{$term}%");
+            });
+
+            $zapatos = $zapatosQuery->orderBy('updated_at', 'desc')->take(100)->get();
+
+            // Si por SQL hubo pocos, checar si coincide en la clave_alterna generada dinámicamente
+            if ($zapatos->count() < 10) {
+                $masZapatos = Zapato::orderBy('updated_at', 'desc')->take(200)->get()->filter(function ($z) use ($termLower) {
+                    return str_contains(mb_strtolower($z->clave_alterna, 'UTF-8'), $termLower);
+                });
+                $zapatos = $zapatos->merge($masZapatos)->unique('id');
+            }
+
+            foreach ($zapatos as $z) {
+                $resultados[] = [
+                    'id'            => $z->id,
+                    'tipo'          => 'Calzado',
+                    'icono'         => '👟',
+                    'categoria'     => $z->categoria ?: 'SIN CATEGORIA',
+                    'titulo'        => 'Zapato Estilo ' . ($z->estilo ?: 'S/E'),
+                    'subtitulo'     => "Talla: {$z->numero} | Color: {$z->color} | Material: {$z->material}" . ($z->bordado ? " | Bordado: {$z->bordado}" : ''),
+                    'clave_alterna' => $z->clave_alterna,
+                    'clave_sicar'   => $z->clave,
+                    'precio'        => (float)$z->precio,
+                    'cantidad'      => (int)$z->cantidad,
+                    'imagen_url'    => $z->imagen_url ?: asset('storage/zapatos/default.png'),
+                    'url_destino'   => route('admin.zapatos', ['categoria' => $z->categoria, 'search' => $z->estilo ?: $z->numero]),
+                    'fecha'         => $z->created_at ? $z->created_at->format('d/m/Y H:i') : null,
+                ];
+            }
+        }
+
+        // 2. ROPA (Prendas)
+        if (in_array($tipoFiltro, ['todos', 'ropa', 'prendas'])) {
+            $ropaQuery = Ropa::query();
+            $ropaQuery->where(function ($q) use ($term) {
+                $q->where('marca', 'like', "%{$term}%")
+                  ->orWhere('talla', 'like', "%{$term}%")
+                  ->orWhere('estilo', 'like', "%{$term}%")
+                  ->orWhere('color', 'like', "%{$term}%")
+                  ->orWhere('categoria', 'like', "%{$term}%")
+                  ->orWhere('codigo_barras', 'like', "%{$term}%")
+                  ->orWhere('art', 'like', "%{$term}%")
+                  ->orWhere('clave', 'like', "%{$term}%");
+            });
+
+            $ropas = $ropaQuery->orderBy('updated_at', 'desc')->take(100)->get();
+
+            if ($ropas->count() < 10) {
+                $masRopas = Ropa::orderBy('updated_at', 'desc')->take(200)->get()->filter(function ($r) use ($termLower) {
+                    return str_contains(mb_strtolower($r->clave_alterna, 'UTF-8'), $termLower);
+                });
+                $ropas = $ropas->merge($masRopas)->unique('id');
+            }
+
+            foreach ($ropas as $r) {
+                $sub = "Talla: {$r->talla} | Color: {$r->color}";
+                if ($r->art) $sub .= " | Art: {$r->art}";
+                if ($r->codigo_barras) $sub .= " | Barcode: {$r->codigo_barras}";
+
+                $resultados[] = [
+                    'id'            => $r->id,
+                    'tipo'          => 'Ropa',
+                    'icono'         => '👕',
+                    'categoria'     => $r->categoria ?: 'ROPA DIVERSA',
+                    'titulo'        => "{$r->marca} " . ($r->estilo ?: 'Prenda'),
+                    'subtitulo'     => $sub,
+                    'clave_alterna' => $r->clave_alterna,
+                    'clave_sicar'   => $r->clave,
+                    'precio'        => (float)$r->precio,
+                    'cantidad'      => (int)$r->cantidad,
+                    'imagen_url'    => $r->imagen_url ?: asset('storage/ropa/default.png'),
+                    'url_destino'   => route('admin.ropa', ['categoria' => $r->categoria, 'search' => $r->marca ?: $r->estilo]),
+                    'fecha'         => $r->created_at ? $r->created_at->format('d/m/Y H:i') : null,
+                ];
+            }
+        }
+
+        // 3. MUEBLES (Catálogo de Productos)
+        if (in_array($tipoFiltro, ['todos', 'muebles', 'productos'])) {
+            $prodQuery = Producto::with('detalles');
+            $prodQuery->where(function ($q) use ($term) {
+                $q->where('nombre', 'like', "%{$term}%")
+                  ->orWhere('categoria', 'like', "%{$term}%")
+                  ->orWhere('descripcion', 'like', "%{$term}%")
+                  ->orWhere('proveedor', 'like', "%{$term}%")
+                  ->orWhereHas('detalles', function ($sub) use ($term) {
+                      $sub->where('nombre', 'like', "%{$term}%")
+                          ->orWhere('sku', 'like', "%{$term}%");
+                  });
+            });
+
+            $productos = $prodQuery->orderBy('updated_at', 'desc')->take(50)->get();
+
+            foreach ($productos as $p) {
+                $skus = $p->detalles->pluck('sku')->filter()->implode(', ');
+                $stockTotal = (int)$p->detalles->sum('stock');
+                $precioMin = $p->detalles->min('precio');
+
+                $resultados[] = [
+                    'id'            => $p->id,
+                    'tipo'          => 'Mueble',
+                    'icono'         => '🛋️',
+                    'categoria'     => $p->categoria ?: 'Muebles',
+                    'titulo'        => $p->nombre,
+                    'subtitulo'     => ($skus ? "SKU: {$skus} | " : '') . ($p->proveedor ? "Proveedor: {$p->proveedor}" : ''),
+                    'clave_alterna' => $skus ?: ('ID-' . $p->id),
+                    'clave_sicar'   => 'PROD-' . $p->id,
+                    'precio'        => (float)($precioMin ?: $p->precio),
+                    'cantidad'      => $stockTotal,
+                    'imagen_url'    => $p->imagen ?: asset('logo1.png'),
+                    'url_destino'   => route('admin.productos', ['buscar' => $p->nombre]),
+                    'fecha'         => $p->created_at ? $p->created_at->format('d/m/Y H:i') : null,
+                ];
+            }
+        }
+
+        return $resultados;
+    }
 }
 
 

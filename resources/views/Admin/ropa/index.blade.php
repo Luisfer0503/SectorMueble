@@ -35,6 +35,16 @@
                     <span>📷 Tomar Foto / Escanear Ropa</span>
                 </button>
 
+                @if(auth()->check() && (int)auth()->user()->id === 1)
+                    <!-- Botón Buscador Universal (Exclusivo Usuario 1) -->
+                    <button type="button" onclick="abrirModalBuscadorUniversal()" class="inline-flex items-center justify-center px-4 py-3 bg-purple-950 hover:bg-purple-900 text-purple-200 font-extrabold text-xs md:text-sm rounded-xl border border-purple-700 shadow-md transition-all space-x-1.5 active:scale-95 cursor-pointer" title="Buscar en todo el catálogo de calzado, ropa y muebles (Usuario 1)">
+                        <svg class="w-4 h-4 text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                        <span>🔍 Buscador Universal</span>
+                    </button>
+                @endif
+
                 <!-- Botón Descargar Excel Oficial para SICAR (100% compatible para importar) -->
                 <a href="{{ route('admin.ropa.excel', ['categoria' => $categoriaActiva, 'formato' => 'xls']) }}" class="inline-flex items-center justify-center px-4 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs md:text-sm rounded-xl shadow-sm hover:shadow transition-all space-x-1.5 active:scale-95" title="Descargar plantilla Excel (.xls) 100% compatible para importar directamente a SICAR (hoja Sheet0, sin banners)">
                     <svg class="w-4 h-4 text-emerald-100 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">

@@ -103,6 +103,15 @@
 
             <!-- Opciones del Menú de Administración -->
             <nav class="mt-4 px-4 space-y-1 overflow-y-auto max-h-[calc(100vh-160px)]">
+                @if(auth()->check() && (int)auth()->user()->id === 1)
+                    <a href="{{ route('admin.buscador_universal') }}" class="flex items-center px-4 py-3 text-sm font-extrabold rounded-lg transition-colors {{ Route::is('admin.buscador_universal') ? 'bg-purple-800 text-white font-bold shadow' : 'text-purple-300 hover:bg-purple-950/80 hover:text-white border border-purple-800/60' }}">
+                        <svg class="mr-3 h-5 w-5 text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                        <span>🔍 Buscador Universal (U1)</span>
+                    </a>
+                @endif
+
                 @if(auth()->check() && !(auth()->user()->id >= 2 && auth()->user()->id <= 6))
                     <a href="{{ route('admin.dashboard') }}" class="flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-colors {{ Route::is('admin.dashboard') ? 'bg-amber-800 text-white font-bold' : 'text-zinc-300 hover:bg-zinc-800 hover:text-white' }}">
                         <svg class="mr-3 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -228,6 +237,16 @@
 
             <!-- Acciones a la Derecha (Usuario, Ver Sitio Web, Cerrar Sesion) -->
             <div class="flex items-center space-x-3 sm:space-x-4">
+                @if(auth()->check() && (int)auth()->user()->id === 1)
+                    <a href="{{ route('admin.buscador_universal') }}" class="inline-flex items-center space-x-2 text-xs bg-purple-950 hover:bg-purple-900 text-purple-200 font-extrabold px-3.5 py-2 rounded-xl border border-purple-700 shadow-sm transition-all" title="Buscador Universal de Artículos (Exclusivo Usuario 1)">
+                        <svg class="h-4 w-4 text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                        <span class="hidden sm:inline">Buscador Universal</span>
+                        <span class="text-[10px] bg-purple-900 text-purple-300 px-1.5 py-0.2 rounded font-mono border border-purple-700">U1</span>
+                    </a>
+                @endif
+
                 <div class="hidden md:flex items-center space-x-2.5 text-xs text-zinc-400 bg-zinc-900/90 px-3.5 py-1.5 rounded-full border border-zinc-800">
                     <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                     <span class="font-medium text-zinc-300">{{ auth()->user()->name }}</span>
@@ -315,5 +334,232 @@
             }
         }
     </script>
+
+    @if(auth()->check() && (int)auth()->user()->id === 1)
+        <!-- MODAL FLOTANTE BUSCADOR UNIVERSAL (EXCLUSIVO USUARIO 1) -->
+        <div id="modalBuscadorUniversal" class="fixed inset-0 z-[10000] hidden items-center justify-center p-4 sm:p-6 bg-slate-950/80 backdrop-blur-sm animate-fade-in">
+            <div class="relative w-full max-w-3xl bg-white rounded-3xl shadow-2xl border border-purple-800/40 overflow-hidden flex flex-col max-h-[90vh]">
+                
+                <!-- Header del Modal -->
+                <div class="p-5 bg-gradient-to-r from-purple-950 via-slate-950 to-indigo-950 text-white flex items-center justify-between border-b border-purple-800/40">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 rounded-xl bg-purple-500/20 text-purple-300 flex items-center justify-center border border-purple-400/30 font-bold">
+                            🔍
+                        </div>
+                        <div>
+                            <div class="flex items-center space-x-2">
+                                <h3 class="font-black text-sm md:text-base text-white">Buscador Universal de Artículos</h3>
+                                <span class="text-[9px] font-black uppercase tracking-wider bg-purple-500/30 text-purple-200 px-2 py-0.5 rounded-full border border-purple-400/30">User 1</span>
+                            </div>
+                            <p class="text-[11px] text-purple-200/70">Encuentra cualquier calzado, ropa o mueble y localiza su categoría al instante.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center space-x-2">
+                        <a href="{{ route('admin.buscador_universal') }}" class="text-[11px] font-bold text-purple-300 hover:text-white underline px-2 py-1" title="Abrir en pantalla completa">
+                            Ver Pantalla Completa ↗
+                        </a>
+                        <button type="button" onclick="cerrarModalBuscadorUniversal()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors">
+                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Input de Búsqueda y Filtros -->
+                <div class="p-4 bg-slate-50 border-b border-slate-200 space-y-3">
+                    <div class="relative">
+                        <input type="text" 
+                               id="inputModalBusquedaUniversal"
+                               oninput="ejecutarBusquedaUniversalAjax()"
+                               placeholder="Escribe estilo, marca, barcode, talla, color, material, clave SICAR, clave alterna, SKU..." 
+                               class="w-full pl-10 pr-10 py-3 bg-white border-2 border-slate-300 rounded-xl text-sm font-semibold text-slate-900 placeholder-slate-400 focus:outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-200">
+                        <svg class="w-5 h-5 text-purple-600 absolute left-3 top-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                        <button type="button" onclick="limpiarInputUniversal()" class="absolute right-3 top-3.5 text-slate-400 hover:text-slate-600 hidden" id="btnLimpiarUniversal">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Botones de Tipo -->
+                    <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                        <span class="text-[11px] font-extrabold text-slate-400 uppercase mr-1">Tipo:</span>
+                        <button type="button" onclick="cambiarTipoFiltroUniversal('todos', this)" class="btn-tipo-universal px-3 py-1 rounded-lg font-bold bg-purple-950 text-purple-200 shadow-xs">Todos</button>
+                        <button type="button" onclick="cambiarTipoFiltroUniversal('calzado', this)" class="btn-tipo-universal px-3 py-1 rounded-lg font-bold bg-white text-slate-700 hover:bg-slate-200 border border-slate-300">👟 Calzado</button>
+                        <button type="button" onclick="cambiarTipoFiltroUniversal('ropa', this)" class="btn-tipo-universal px-3 py-1 rounded-lg font-bold bg-white text-slate-700 hover:bg-slate-200 border border-slate-300">👕 Ropa</button>
+                        <button type="button" onclick="cambiarTipoFiltroUniversal('muebles', this)" class="btn-tipo-universal px-3 py-1 rounded-lg font-bold bg-white text-slate-700 hover:bg-slate-200 border border-slate-300">🛋️ Muebles</button>
+                        <span id="contadorResultadosUniversal" class="ml-auto text-[11px] text-slate-500 font-bold"></span>
+                    </div>
+                </div>
+
+                <!-- Lista de Resultados -->
+                <div id="listaResultadosUniversal" class="flex-1 overflow-y-auto p-4 divide-y divide-slate-100 space-y-2">
+                    <div class="p-8 text-center text-slate-400 text-xs">
+                        <span class="text-3xl block mb-2">🔍</span>
+                        Escribe al menos 2 caracteres para buscar cualquier artículo en calzado, ropa y catálogo.
+                    </div>
+                </div>
+
+                <!-- Footer del Modal -->
+                <div class="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
+                    <span class="font-mono text-[11px]">Atajo de teclado: <strong>Ctrl + K</strong></span>
+                    <button type="button" onclick="cerrarModalBuscadorUniversal()" class="px-4 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-lg transition-colors">
+                        Cerrar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            let tipoFiltroActualUniversal = 'todos';
+            let timerDebounceUniversal = null;
+
+            function abrirModalBuscadorUniversal() {
+                const modal = document.getElementById('modalBuscadorUniversal');
+                if (modal) {
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                    const input = document.getElementById('inputModalBusquedaUniversal');
+                    if (input) {
+                        setTimeout(() => input.focus(), 50);
+                    }
+                }
+            }
+
+            function cerrarModalBuscadorUniversal() {
+                const modal = document.getElementById('modalBuscadorUniversal');
+                if (modal) {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }
+            }
+
+            function limpiarInputUniversal() {
+                const input = document.getElementById('inputModalBusquedaUniversal');
+                if (input) {
+                    input.value = '';
+                    input.focus();
+                    ejecutarBusquedaUniversalAjax();
+                }
+            }
+
+            function cambiarTipoFiltroUniversal(tipo, btn) {
+                tipoFiltroActualUniversal = tipo;
+                document.querySelectorAll('.btn-tipo-universal').forEach(b => {
+                    b.className = 'btn-tipo-universal px-3 py-1 rounded-lg font-bold bg-white text-slate-700 hover:bg-slate-200 border border-slate-300';
+                });
+                btn.className = 'btn-tipo-universal px-3 py-1 rounded-lg font-bold bg-purple-950 text-purple-200 shadow-xs';
+                ejecutarBusquedaUniversalAjax();
+            }
+
+            function ejecutarBusquedaUniversalAjax() {
+                clearTimeout(timerDebounceUniversal);
+                const input = document.getElementById('inputModalBusquedaUniversal');
+                const btnLimpiar = document.getElementById('btnLimpiarUniversal');
+                const contenedor = document.getElementById('listaResultadosUniversal');
+                const contador = document.getElementById('contadorResultadosUniversal');
+                
+                const query = input ? input.value.trim() : '';
+                if (btnLimpiar) {
+                    btnLimpiar.classList.toggle('hidden', query.length === 0);
+                }
+
+                if (query.length < 2) {
+                    contenedor.innerHTML = `
+                        <div class="p-8 text-center text-slate-400 text-xs">
+                            <span class="text-3xl block mb-2">🔍</span>
+                            Escribe al menos 2 caracteres para buscar cualquier artículo en calzado, ropa y catálogo.
+                        </div>
+                    `;
+                    if (contador) contador.innerText = '';
+                    return;
+                }
+
+                timerDebounceUniversal = setTimeout(() => {
+                    contenedor.innerHTML = `
+                        <div class="p-8 text-center text-purple-700 text-xs font-bold animate-pulse">
+                            Buscando "${query}" en todos los artículos...
+                        </div>
+                    `;
+
+                    fetch("{{ route('admin.buscador_universal.ajax') }}?q=" + encodeURIComponent(query) + "&tipo=" + encodeURIComponent(tipoFiltroActualUniversal))
+                        .then(res => res.json())
+                        .then(data => {
+                            if (!data.success || !data.resultados || data.resultados.length === 0) {
+                                contenedor.innerHTML = `
+                                    <div class="p-8 text-center text-rose-600 text-xs font-bold">
+                                        No se encontraron artículos con "${query}" en ${tipoFiltroActualUniversal}.
+                                    </div>
+                                `;
+                                if (contador) contador.innerText = '0 resultados';
+                                return;
+                            }
+
+                            if (contador) contador.innerText = `${data.resultados.length} resultado(s)`;
+
+                            let html = '<div class="space-y-3">';
+                            data.resultados.forEach(item => {
+                                html += `
+                                    <div class="p-3.5 bg-white rounded-2xl border border-slate-200 hover:border-purple-300 hover:shadow-sm transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                                        <div class="flex items-center space-x-3 flex-1 min-w-0">
+                                            <div class="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
+                                                ${item.imagen_url ? `<img src="${item.imagen_url}" class="w-full h-full object-cover">` : `<span class="text-xl">${item.icono}</span>`}
+                                            </div>
+                                            <div class="min-w-0 flex-1">
+                                                <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+                                                    <span class="text-[10px] font-black px-2 py-0.2 rounded-md bg-purple-100 text-purple-900 border border-purple-200">${item.icono} ${item.tipo}</span>
+                                                    
+                                                    <!-- CATEGORIA RESALTADA -->
+                                                    <span class="text-[11px] font-black px-2.5 py-0.5 rounded-lg bg-amber-400 text-slate-950 border border-amber-500 shadow-2xs">
+                                                        📂 CATEGORÍA: <strong class="underline">${item.categoria}</strong>
+                                                    </span>
+                                                </div>
+                                                <h4 class="text-xs font-extrabold text-slate-900 truncate">${item.titulo}</h4>
+                                                <p class="text-[11px] text-slate-500 truncate">${item.subtitulo}</p>
+                                                <div class="text-[10px] font-mono text-slate-400 flex flex-wrap gap-2 mt-1">
+                                                    <span>Clave Alterna: <strong class="text-slate-800">${item.clave_alterna || 'N/A'}</strong></span>
+                                                    ${item.clave_sicar ? `<span>| SICAR: <strong class="text-indigo-800">${item.clave_sicar}</strong></span>` : ''}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="flex items-center sm:flex-col sm:items-end justify-between w-full sm:w-auto shrink-0 gap-2 border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-100">
+                                            <div class="text-left sm:text-right">
+                                                <span class="text-xs font-extrabold text-emerald-700 font-mono block">$${parseFloat(item.precio).toFixed(2)}</span>
+                                                <span class="text-[10px] text-slate-400 block">Stock: <strong class="text-slate-700">${item.cantidad}</strong></span>
+                                            </div>
+                                            <a href="${item.url_destino}" class="px-3 py-1.5 bg-slate-900 hover:bg-black text-amber-300 font-extrabold text-xs rounded-xl shadow-xs transition-all flex items-center space-x-1 whitespace-nowrap">
+                                                <span>📂 Abrir Categoría</span>
+                                                <span>→</span>
+                                            </a>
+                                        </div>
+                                    </div>
+                                `;
+                            });
+                            html += '</div>';
+                            contenedor.innerHTML = html;
+                        })
+                        .catch(err => {
+                            contenedor.innerHTML = '<div class="p-6 text-center text-rose-600 text-xs font-bold">Error al realizar la búsqueda.</div>';
+                        });
+                }, 250);
+            }
+
+            // Atajo de teclado: Ctrl + K o Cmd + K
+            document.addEventListener('keydown', function(e) {
+                if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
+                    e.preventDefault();
+                    abrirModalBuscadorUniversal();
+                }
+                if (e.key === 'Escape') {
+                    cerrarModalBuscadorUniversal();
+                }
+            });
+        </script>
+    @endif
 </body>
 </html>
