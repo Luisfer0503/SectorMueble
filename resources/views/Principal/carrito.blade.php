@@ -9,15 +9,15 @@
 
         <!-- Banner Informativo de Carrito Recuperado -->
         @if(auth()->check() && !empty(auth()->user()->carrito_guardado) && !empty($carrito))
-            <div class="mb-6 p-4 bg-[#1E2440]/10 backdrop-blur-xs border border-[#1E2440]/20 rounded-2xl shadow-xs flex items-start space-x-3.5 text-[#1E2440]">
-                <div class="p-2.5 bg-[#1E2440] text-white rounded-xl shrink-0 mt-0.5 shadow-xs">
+            <div class="mb-6 p-4 bg-zinc-50 border border-zinc-200/90 rounded-2xl shadow-xs flex items-start space-x-3.5 text-zinc-800">
+                <div class="p-2.5 bg-zinc-900 text-white rounded-xl shrink-0 mt-0.5 shadow-xs">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
                     </svg>
                 </div>
                 <div>
-                    <h3 class="text-sm font-extrabold text-[#1E2440]">¡Tus muebles te están esperando!</h3>
-                    <p class="text-xs text-zinc-600 mt-0.5">
+                    <h3 class="text-sm font-bold text-zinc-950">¡Tus muebles te están esperando!</h3>
+                    <p class="text-xs text-zinc-500 mt-0.5">
                         Guardamos automáticamente en tu cuenta la selección de muebles que agregaste previamente.
                     </p>
                 </div>
@@ -35,24 +35,24 @@
                     @if(empty($carrito))
                         <!-- Estado Carrito Vacío -->
                         <div class="text-center py-12 px-4">
-                            <div class="w-16 h-16 bg-amber-50 text-amber-800 rounded-full flex items-center justify-center mx-auto mb-4 border border-amber-200/60">
-                                <svg class="w-8 h-8 text-amber-800" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <div class="w-14 h-14 bg-zinc-100 text-zinc-600 rounded-full flex items-center justify-center mx-auto mb-3 border border-zinc-200">
+                                <svg class="w-7 h-7 text-zinc-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
                                 </svg>
                             </div>
                             <h3 class="text-base font-bold text-zinc-900">Tu carrito está vacío</h3>
                             <p class="text-xs text-zinc-500 max-w-xs mx-auto mt-1">Explora nuestro catálogo para añadir muebles exclusivos a tu hogar.</p>
-                            <a href="{{ route('catalogo') }}" class="mt-6 inline-block bg-amber-800 hover:bg-amber-700 text-white text-xs font-bold px-8 py-3.5 rounded-2xl transition-all shadow-md">
+                            <a href="{{ route('catalogo') }}" class="mt-6 inline-block bg-zinc-900 hover:bg-black text-white text-xs font-bold px-7 py-3 rounded-xl transition-all shadow-xs">
                                 Explorar Muebles
                             </a>
                         </div>
                     @else
                         <!-- Conteo de artículos -->
                         <div class="mb-4 pb-3 border-b border-zinc-100 flex items-center justify-between">
-                            <span class="text-xs font-extrabold text-zinc-600 uppercase tracking-wider">
+                            <span class="text-xs font-bold text-zinc-600 uppercase tracking-wider">
                                 {{ array_sum(array_column($carrito, 'cantidad')) }} {{ array_sum(array_column($carrito, 'cantidad')) === 1 ? 'artículo' : 'artículos' }} en tu carrito
                             </span>
-                            <a href="{{ route('catalogo') }}" class="text-xs font-bold text-amber-800 hover:text-amber-900 transition-colors">
+                            <a href="{{ route('catalogo') }}" class="text-xs font-semibold text-zinc-600 hover:text-zinc-950 transition-colors">
                                 + Agregar más muebles
                             </a>
                         </div>
@@ -69,7 +69,7 @@
                                     <div class="flex items-start gap-4">
                                         
                                         <!-- Imagen del Mueble -->
-                                        <div class="w-20 h-20 sm:w-28 sm:h-28 bg-zinc-100 rounded-2xl overflow-hidden shrink-0 border border-zinc-200/80 p-1">
+                                        <div class="w-20 h-20 sm:w-28 sm:h-28 bg-zinc-50 rounded-2xl overflow-hidden shrink-0 border border-zinc-200/80 p-1">
                                             <img src="{{ $item['imagen_url'] }}" alt="{{ $item['nombre'] }}" class="w-full h-full object-cover rounded-xl">
                                         </div>
 
@@ -78,13 +78,13 @@
                                             <div class="flex items-start justify-between gap-2">
                                                 <div>
                                                     <h3 class="text-sm sm:text-base font-semibold text-zinc-950 leading-snug line-clamp-2">
-                                                        <a href="{{ route('productos.detalle', $prodId) }}" class="hover:text-amber-800 transition-colors">
+                                                        <a href="{{ route('productos.detalle', $prodId) }}" class="hover:text-zinc-700 transition-colors">
                                                             {{ $item['nombre'] }}
                                                         </a>
                                                     </h3>
                                                     @if(!empty($item['subarticulo_nombre']) || !empty($item['color']))
                                                         <p class="text-xs text-zinc-500 mt-1">
-                                                            Acabado: <strong class="text-amber-900 font-semibold bg-amber-50 px-2 py-0.5 rounded border border-amber-200/60">{{ $item['subarticulo_nombre'] ?? $item['color'] }}</strong>
+                                                            Acabado: <span class="text-zinc-800 font-medium bg-zinc-100 px-2 py-0.5 rounded border border-zinc-200/80">{{ $item['subarticulo_nombre'] ?? $item['color'] }}</span>
                                                         </p>
                                                     @endif
                                                 </div>
@@ -101,50 +101,50 @@
 
                                                         <!-- Vista cuando está en modo CONTADO -->
                                                         <div class="item-price-contado-box {{ ($tipoPagoSeleccionado ?? 'contado') === 'msi' ? 'hidden' : '' }}">
-                                                            <span class="text-base sm:text-lg font-extrabold text-emerald-800 font-sans block">
+                                                            <span class="text-base sm:text-lg font-bold text-zinc-950 font-sans block">
                                                                 ${{ number_format($pContadoItem * $item['cantidad'], 2, '.', ',') }}
                                                             </span>
-                                                            <div class="flex items-center justify-end gap-1">
-                                                                <span class="text-[10px] text-zinc-400 line-through font-sans">
+                                                            <div class="flex items-center justify-end gap-1.5 mt-0.5">
+                                                                <span class="text-[11px] text-zinc-400 line-through font-sans">
                                                                     ${{ number_format($baseItem * $item['cantidad'], 2, '.', ',') }}
                                                                 </span>
-                                                                <span class="text-[8.5px] font-black bg-emerald-100 text-emerald-800 px-1 py-0.2 rounded uppercase">
+                                                                <span class="text-[9.5px] font-semibold text-zinc-800 bg-zinc-100 border border-zinc-200/80 px-1.5 py-0.5 rounded tracking-wide uppercase">
                                                                     -{{ $isEsp ? '50' : '40' }}% Contado
                                                                 </span>
                                                             </div>
-                                                            <span class="text-[10px] font-bold text-amber-900 block font-sans mt-0.5">
+                                                            <span class="text-[11px] text-zinc-500 block font-sans mt-0.5">
                                                                 o 12 MSI de ${{ number_format(($pMsiItem * $item['cantidad']) / 12, 2, '.', ',') }}
                                                             </span>
                                                         </div>
 
                                                         <!-- Vista cuando está en modo MSI -->
                                                         <div class="item-price-msi-box {{ ($tipoPagoSeleccionado ?? 'contado') === 'msi' ? '' : 'hidden' }}">
-                                                            <span class="text-base sm:text-lg font-extrabold text-amber-950 font-sans block">
+                                                            <span class="text-base sm:text-lg font-bold text-zinc-950 font-sans block">
                                                                 ${{ number_format($pMsiItem * $item['cantidad'], 2, '.', ',') }}
                                                             </span>
-                                                            <div class="flex items-center justify-end gap-1">
-                                                                <span class="text-[10px] text-zinc-400 line-through font-sans">
+                                                            <div class="flex items-center justify-end gap-1.5 mt-0.5">
+                                                                <span class="text-[11px] text-zinc-400 line-through font-sans">
                                                                     ${{ number_format($baseItem * $item['cantidad'], 2, '.', ',') }}
                                                                 </span>
-                                                                <span class="text-[8.5px] font-black bg-amber-100 text-amber-900 px-1 py-0.2 rounded uppercase">
+                                                                <span class="text-[9.5px] font-semibold text-zinc-800 bg-zinc-100 border border-zinc-200/80 px-1.5 py-0.5 rounded tracking-wide uppercase">
                                                                     -{{ $isEsp ? '35' : '30' }}% MSI
                                                                 </span>
                                                             </div>
                                                             @php
                                                                 $mItemSel = $mesesMsiSeleccionado ?? 12;
                                                             @endphp
-                                                            <span class="cart-item-msi-badge text-[10.5px] font-black text-amber-950 block font-sans mt-0.5 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200"
+                                                            <span class="cart-item-msi-badge text-[10.5px] font-semibold text-zinc-700 block font-sans mt-1 bg-zinc-50 px-2 py-0.5 rounded border border-zinc-200"
                                                                   data-total-item="{{ $pMsiItem * $item['cantidad'] }}">
                                                                 <span class="item-msi-meses-txt">{{ $mItemSel }}</span> MSI de $<span class="item-msi-cuota-txt">{{ number_format(($pMsiItem * $item['cantidad']) / $mItemSel, 2, '.', ',') }}</span>/m
                                                             </span>
                                                         </div>
                                                     @else
                                                         {{-- Formato Tradicional de Precio fuera de campaña --}}
-                                                        <span class="text-base sm:text-lg font-extrabold text-zinc-950 font-sans block">
+                                                        <span class="text-base sm:text-lg font-bold text-zinc-950 font-sans block">
                                                             ${{ number_format($item['precio'] * $item['cantidad'], 2, '.', ',') }}
                                                         </span>
                                                         @if(!empty($item['con_descuento']) && $item['con_descuento'])
-                                                            <span class="text-[10px] text-zinc-400 line-through block">
+                                                            <span class="text-[11px] text-zinc-400 line-through block font-sans">
                                                                 ${{ number_format($item['precio_original'] * $item['cantidad'], 2, '.', ',') }}
                                                             </span>
                                                         @endif
@@ -161,16 +161,16 @@
                                                     <!-- Incluye una solicitud especial -->
                                                     <button type="button" 
                                                         onclick="toggleSolicitudEspecial('note-form-{{ $loop->index }}')" 
-                                                        class="inline-flex items-center space-x-1.5 text-xs font-medium text-zinc-700 hover:text-amber-800 transition-colors">
-                                                        <svg class="w-4 h-4 text-zinc-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                        class="inline-flex items-center space-x-1.5 text-xs font-medium text-zinc-600 hover:text-zinc-950 transition-colors">
+                                                        <svg class="w-4 h-4 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                                                         </svg>
-                                                        <span>Incluye una solicitud especial</span>
-                                                        <span class="text-amber-800 font-bold underline ml-1">{{ $hasNote ? 'Editar' : 'Agregar' }}</span>
+                                                        <span>Solicitud especial</span>
+                                                        <span class="text-zinc-900 font-semibold underline ml-1">{{ $hasNote ? 'Editar' : 'Agregar' }}</span>
                                                     </button>
 
                                                     <!-- Separador vertical sutil -->
-                                                    <span class="text-zinc-300 hidden sm:inline">|</span>
+                                                    <span class="text-zinc-200 hidden sm:inline">|</span>
 
                                                     <!-- Eliminar -->
                                                     <a href="{{ route('carrito.eliminar', $itemKey) }}" 
@@ -181,7 +181,7 @@
                                                     <!-- Guardar para después -->
                                                     <form action="{{ route('carrito.guardar_despues', $itemKey) }}" method="POST" class="inline">
                                                         @csrf
-                                                        <button type="submit" class="text-xs font-semibold text-zinc-600 hover:text-amber-800 underline transition-colors">
+                                                        <button type="submit" class="text-xs font-medium text-zinc-500 hover:text-zinc-950 underline transition-colors">
                                                             Guardar para después
                                                         </button>
                                                     </form>
@@ -208,15 +208,15 @@
                                             </div>
 
                                             <!-- Formulario Desplegable de Solicitud Especial -->
-                                            <div id="note-form-{{ $loop->index }}" class="{{ $hasNote ? '' : 'hidden' }} mt-3 p-3 bg-amber-50/60 border border-amber-200/80 rounded-xl">
+                                            <div id="note-form-{{ $loop->index }}" class="{{ $hasNote ? '' : 'hidden' }} mt-3 p-3 bg-zinc-50 border border-zinc-200 rounded-xl">
                                                 <form action="{{ route('carrito.solicitud_especial', $itemKey) }}" method="POST">
                                                     @csrf
-                                                    <label class="block text-xs font-bold text-zinc-800 mb-1">Nota o solicitud especial para este mueble:</label>
+                                                    <label class="block text-xs font-semibold text-zinc-800 mb-1">Nota o solicitud especial para este mueble:</label>
                                                     <textarea name="solicitud_especial" rows="2" placeholder="Ej: Especificaciones de color, horario de entrega, etc."
-                                                        class="w-full bg-white border border-zinc-300 rounded-lg text-xs p-2 text-zinc-800 focus:outline-none focus:ring-2 focus:ring-amber-700/40 focus:border-amber-700">{{ $item['solicitud_especial'] ?? '' }}</textarea>
+                                                        class="w-full bg-white border border-zinc-200 rounded-lg text-xs p-2 text-zinc-800 focus:outline-none focus:ring-1 focus:ring-zinc-900 focus:border-zinc-900">{{ $item['solicitud_especial'] ?? '' }}</textarea>
                                                     <div class="mt-2 flex items-center justify-end space-x-2">
-                                                        <button type="button" onclick="toggleSolicitudEspecial('note-form-{{ $loop->index }}')" class="text-xs text-zinc-500 hover:text-zinc-700 px-3 py-1">Cancelar</button>
-                                                        <button type="submit" class="bg-amber-800 hover:bg-amber-700 text-white text-xs font-bold px-4 py-1.5 rounded-lg shadow-xs transition-colors">Guardar Nota</button>
+                                                        <button type="button" onclick="toggleSolicitudEspecial('note-form-{{ $loop->index }}')" class="text-xs text-zinc-400 hover:text-zinc-700 px-3 py-1">Cancelar</button>
+                                                        <button type="submit" class="bg-zinc-900 hover:bg-black text-white text-xs font-semibold px-3.5 py-1.5 rounded-lg shadow-xs transition-colors">Guardar Nota</button>
                                                     </div>
                                                 </form>
                                             </div>
@@ -233,30 +233,29 @@
 
                 <!-- Sección de Guardados para después / Mis Favoritos -->
                 @if(!empty($favoritos) && count($favoritos) > 0)
-                    <div class="bg-gradient-to-r from-amber-50/70 via-orange-50/40 to-amber-50/70 border border-amber-200/90 rounded-2xl p-4 sm:p-6 shadow-xs">
-                        <div class="flex items-center justify-between mb-4">
-                            <h3 class="text-base sm:text-lg font-bold text-zinc-950 flex items-center space-x-2">
-                                <span>⭐</span>
+                    <div class="bg-white border border-zinc-200/90 rounded-2xl p-4 sm:p-6 shadow-xs">
+                        <div class="flex items-center justify-between mb-4 pb-3 border-b border-zinc-100">
+                            <h3 class="text-sm sm:text-base font-bold text-zinc-950 flex items-center space-x-2">
                                 <span>Guardados para después ({{ count($favoritos) }})</span>
                             </h3>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             @foreach($favoritos as $favKey => $fav)
-                                <div class="bg-white border border-zinc-200/90 rounded-2xl p-3.5 flex items-center space-x-3 shadow-2xs">
-                                    <img src="{{ $fav['imagen_url'] }}" alt="{{ $fav['nombre'] }}" class="w-16 h-16 rounded-xl object-cover border border-zinc-200 shrink-0">
+                                <div class="bg-zinc-50/70 border border-zinc-200/80 rounded-xl p-3 flex items-center space-x-3">
+                                    <img src="{{ $fav['imagen_url'] }}" alt="{{ $fav['nombre'] }}" class="w-14 h-14 rounded-lg object-cover border border-zinc-200 shrink-0">
                                     <div class="min-w-0 flex-1">
-                                        <h4 class="text-xs font-bold text-zinc-900 truncate">{{ $fav['nombre'] }}</h4>
-                                        <p class="text-xs font-extrabold text-amber-900 font-sans">${{ number_format($fav['precio'], 2, '.', ',') }} MXN</p>
+                                        <h4 class="text-xs font-semibold text-zinc-900 truncate">{{ $fav['nombre'] }}</h4>
+                                        <p class="text-xs font-bold text-zinc-950 font-sans mt-0.5">${{ number_format($fav['precio'], 2, '.', ',') }} MXN</p>
                                         
                                         <div class="mt-2 flex items-center space-x-3 text-[10px]">
-                                            <form action="{{ route('carrito.mover_al_carrito', $favKey) }}" method="POST" class="inline">
+                                             <form action="{{ route('carrito.mover_al_carrito', $favKey) }}" method="POST" class="inline">
                                                 @csrf
-                                                <button type="submit" class="text-amber-800 hover:text-amber-900 font-bold underline">
+                                                <button type="submit" class="text-zinc-900 hover:text-black font-semibold underline">
                                                     Mover al carrito
                                                 </button>
                                             </form>
-                                            <a href="{{ route('carrito.eliminar_guardado', $favKey) }}" class="text-rose-600 hover:text-rose-800 font-bold underline">
+                                            <a href="{{ route('carrito.eliminar_guardado', $favKey) }}" class="text-zinc-400 hover:text-rose-600 font-medium underline">
                                                 Eliminar
                                             </a>
                                         </div>
@@ -287,7 +286,7 @@
                             <span>Envío</span>
                             <span id="cart-envio-val">
                                 @if($envio == 0)
-                                    <span class="font-bold text-emerald-700 uppercase text-xs">Gratis</span>
+                                    <span class="font-bold text-zinc-950 uppercase text-xs">Gratis</span>
                                 @else
                                     <span class="font-bold text-zinc-950 font-sans">${{ number_format($envio, 2, '.', ',') }}</span>
                                 @endif
@@ -296,26 +295,26 @@
 
                         <!-- Descuento por Cupón (Si aplica) -->
                         @if($cuponAplicado)
-                            <div class="flex items-center justify-between text-rose-700 font-medium">
+                            <div class="flex items-center justify-between text-zinc-900 font-medium">
                                 <span>Descuento ({{ $cuponAplicado['codigo'] }})</span>
-                                <span class="font-sans">-${{ number_format($descuento, 2, '.', ',') }}</span>
+                                <span class="font-sans font-bold">-${{ number_format($descuento, 2, '.', ',') }}</span>
                             </div>
                         @endif
 
                         <!-- Barra de progreso para Envío Gratis -->
                         @if($subtotal < 10000 && $subtotal > 0)
-                            <div class="bg-amber-50 border border-amber-200/80 rounded-xl p-3 text-xs text-amber-900 mt-2">
-                                <p>Añade <strong>${{ number_format(10000 - $subtotal, 2, '.', ',') }}</strong> más para <strong>Envío Gratis</strong>.</p>
-                                <div class="w-full bg-amber-200/60 rounded-full h-1.5 mt-2 overflow-hidden">
-                                    <div class="bg-amber-800 h-1.5 rounded-full" style="width: {{ min(100, ($subtotal / 10000) * 100) }}%"></div>
+                            <div class="bg-zinc-50 border border-zinc-200/80 rounded-xl p-3 text-xs text-zinc-700 mt-2">
+                                <p>Añade <strong class="text-zinc-900">${{ number_format(10000 - $subtotal, 2, '.', ',') }}</strong> más para <strong class="text-zinc-900">Envío Gratis</strong>.</p>
+                                <div class="w-full bg-zinc-200 rounded-full h-1.5 mt-2 overflow-hidden">
+                                    <div class="bg-zinc-900 h-1.5 rounded-full transition-all duration-300" style="width: {{ min(100, ($subtotal / 10000) * 100) }}%"></div>
                                 </div>
                             </div>
                         @elseif($subtotal >= 10000)
-                            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-900 flex items-center space-x-1.5 mt-2">
-                                <svg class="h-4 w-4 text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <div class="bg-zinc-50 border border-zinc-200 rounded-xl p-3 text-xs text-zinc-800 flex items-center space-x-1.5 mt-2">
+                                <svg class="h-4 w-4 text-zinc-700 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                                 </svg>
-                                <span>¡Tu pedido califica para <strong>Envío Gratis</strong>!</span>
+                                <span>¡Tu pedido califica para <strong class="text-zinc-950">Envío Gratis</strong>!</span>
                             </div>
                         @endif
 
@@ -324,8 +323,8 @@
                             @if(!$cuponAplicado)
                                 <form action="{{ route('carrito.cupon.aplicar') }}" method="POST" class="flex items-center space-x-2">
                                     @csrf
-                                    <input type="text" name="codigo" placeholder="CÓDIGO DE CUPÓN" required class="w-full bg-zinc-50 border border-zinc-200 rounded-xl text-xs px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-700/40 focus:border-amber-700 font-mono">
-                                    <button type="submit" class="bg-zinc-900 hover:bg-amber-800 text-white text-[10px] font-bold uppercase tracking-wider px-3.5 py-2 rounded-xl transition-colors shrink-0">
+                                    <input type="text" name="codigo" placeholder="CÓDIGO DE CUPÓN" required class="w-full bg-zinc-50 border border-zinc-200 rounded-xl text-xs px-3 py-2 focus:outline-none focus:ring-1 focus:ring-zinc-900 focus:border-zinc-900 font-mono">
+                                    <button type="submit" class="bg-zinc-900 hover:bg-black text-white text-[10px] font-bold uppercase tracking-wider px-3.5 py-2 rounded-xl transition-colors shrink-0">
                                         Aplicar
                                     </button>
                                 </form>
@@ -333,12 +332,12 @@
                                 <form action="{{ route('carrito.cupon.quitar') }}" method="POST" class="flex items-center justify-between text-xs">
                                     @csrf
                                     <span class="text-zinc-700 font-mono text-[11px] bg-zinc-100 px-2.5 py-1 rounded-lg">Cupón: {{ $cuponAplicado['codigo'] }}</span>
-                                    <button type="submit" class="text-rose-600 hover:text-rose-800 font-bold uppercase tracking-wider text-[10px]">
+                                    <button type="submit" class="text-zinc-500 hover:text-rose-600 font-bold uppercase tracking-wider text-[10px]">
                                         Quitar
                                     </button>
                                 </form>
                             @endif
-                            <p class="text-[10px] text-zinc-500 mt-2 italic font-normal">* Aplican términos y condiciones, no acumulable con otras promociones.</p>
+                            <p class="text-[10px] text-zinc-400 mt-2 italic font-normal">* Aplican términos y condiciones, no acumulable con otras promociones.</p>
                         </div>
                     </div>
 
@@ -346,107 +345,107 @@
                     <!-- Selector Interactivo de Modalidad de Pago -->
                     <div class="mt-4 pt-4 border-t border-zinc-200">
                         <div class="flex items-center justify-between mb-2.5">
-                            <label class="text-xs font-black uppercase tracking-wider text-zinc-900 flex items-center gap-1.5">
-                                <span>💳</span> Elige cómo pagar:
+                            <label class="text-xs font-bold uppercase tracking-wider text-zinc-900">
+                                Elige cómo pagar:
                             </label>
-                            <span class="text-[10px] text-zinc-500 font-semibold">Toca una opción</span>
+                            <span class="text-[10px] text-zinc-400 font-medium">Toca una opción</span>
                         </div>
 
                         <div class="space-y-2.5">
                             <!-- Tarjeta Contado -->
                             <div id="cart-card-contado" onclick="seleccionarModalidadCarrito('contado')"
-                                 class="p-3.5 rounded-2xl border-2 cursor-pointer transition-all duration-150 {{ ($tipoPagoSeleccionado ?? 'contado') === 'contado' ? 'border-emerald-600 bg-emerald-50/70 shadow-xs' : 'border-zinc-200 bg-zinc-50/70 hover:border-emerald-400' }}">
+                                 class="p-3.5 rounded-2xl border-2 cursor-pointer transition-all duration-150 {{ ($tipoPagoSeleccionado ?? 'contado') === 'contado' ? 'border-zinc-900 bg-zinc-50/70 shadow-xs' : 'border-zinc-200 bg-white hover:border-zinc-400' }}">
                                 <div class="flex items-center justify-between">
                                     <div class="flex items-center space-x-2.5">
-                                        <input type="radio" name="cart_modalidad_pago" id="radio-cart-contado" value="contado" {{ ($tipoPagoSeleccionado ?? 'contado') === 'contado' ? 'checked' : '' }} class="h-4 w-4 text-emerald-600 focus:ring-emerald-500 pointer-events-none">
-                                        <span class="text-xs font-black uppercase text-emerald-950">Pago de Contado</span>
+                                        <input type="radio" name="cart_modalidad_pago" id="radio-cart-contado" value="contado" {{ ($tipoPagoSeleccionado ?? 'contado') === 'contado' ? 'checked' : '' }} class="h-4 w-4 accent-zinc-900 pointer-events-none">
+                                        <span class="text-xs font-bold uppercase text-zinc-950">Pago de Contado</span>
                                     </div>
-                                    <span class="bg-rose-600 text-white text-[9.5px] font-black px-2 py-0.5 rounded shadow-2xs uppercase">
+                                    <span class="bg-zinc-900 text-white text-[9.5px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider">
                                         Hasta 50% OFF
                                     </span>
                                 </div>
                                 <div class="mt-2 pl-6.5 flex items-baseline justify-between">
-                                    <span class="text-lg font-black text-emerald-900 font-sans">${{ number_format($totalContado, 2, '.', ',') }}</span>
-                                    <span class="text-[10.5px] text-zinc-500 font-medium">1 sola exhibición</span>
+                                    <span class="text-lg font-bold text-zinc-950 font-sans">${{ number_format($totalContado, 2, '.', ',') }}</span>
+                                    <span class="text-[10.5px] text-zinc-500 font-normal">1 sola exhibición</span>
                                 </div>
                             </div>
 
                             <!-- Tarjeta Meses Sin Intereses -->
                             <div id="cart-card-msi" onclick="seleccionarModalidadCarrito('msi')"
-                                 class="p-3.5 rounded-2xl border-2 cursor-pointer transition-all duration-150 {{ ($tipoPagoSeleccionado ?? 'contado') === 'msi' ? 'border-emerald-600 bg-emerald-50/70 shadow-xs' : 'border-zinc-200 bg-zinc-50/70 hover:border-emerald-400' }}">
+                                 class="p-3.5 rounded-2xl border-2 cursor-pointer transition-all duration-150 {{ ($tipoPagoSeleccionado ?? 'contado') === 'msi' ? 'border-zinc-900 bg-zinc-50/70 shadow-xs' : 'border-zinc-200 bg-white hover:border-zinc-400' }}">
                                 <div class="flex items-center justify-between">
                                     <div class="flex items-center space-x-2.5">
-                                        <input type="radio" name="cart_modalidad_pago" id="radio-cart-msi" value="msi" {{ ($tipoPagoSeleccionado ?? 'contado') === 'msi' ? 'checked' : '' }} class="h-4 w-4 text-emerald-600 focus:ring-emerald-500 pointer-events-none">
-                                        <span class="text-xs font-black uppercase text-zinc-900">Meses Sin Intereses</span>
+                                        <input type="radio" name="cart_modalidad_pago" id="radio-cart-msi" value="msi" {{ ($tipoPagoSeleccionado ?? 'contado') === 'msi' ? 'checked' : '' }} class="h-4 w-4 accent-zinc-900 pointer-events-none">
+                                        <span class="text-xs font-bold uppercase text-zinc-950">Meses Sin Intereses</span>
                                     </div>
-                                    <span class="bg-[#1E2440] text-white border border-white/20 text-[9.5px] font-black px-2 py-0.5 rounded shadow-2xs uppercase tracking-wider">
+                                    <span class="bg-zinc-100 text-zinc-800 border border-zinc-200 text-[9.5px] font-semibold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
                                         Hasta 35% + MSI
                                     </span>
                                 </div>
                                 <div class="mt-2 pl-6.5 flex items-baseline justify-between flex-wrap gap-1">
-                                    <span class="text-lg font-black text-emerald-900 font-sans">${{ number_format($totalMsi, 2, '.', ',') }}</span>
+                                    <span class="text-lg font-bold text-zinc-950 font-sans">${{ number_format($totalMsi, 2, '.', ',') }}</span>
                                     @php
                                         $mActual = $mesesMsiSeleccionado ?? 12;
                                         $cActual = ($mActual == 3) ? $cuotaMsi3 : (($mActual == 6) ? $cuotaMsi6 : (($mActual == 9) ? $cuotaMsi9 : $cuotaMsi12));
                                     @endphp
-                                    <span id="cart-msi-badge-top" class="text-xs font-black text-emerald-900 font-sans bg-white px-2 py-0.5 rounded border border-emerald-300 shadow-2xs">
+                                    <span id="cart-msi-badge-top" class="text-xs font-semibold text-zinc-900 font-sans bg-zinc-100 px-2 py-0.5 rounded border border-zinc-200 shadow-2xs">
                                         {{ $mActual }} MSI de ${{ number_format($cActual, 2, '.', ',') }}/m
                                     </span>
                                 </div>
 
                                 <!-- Desglose de Plazos MSI Seleccionables -->
-                                <div id="cart-msi-breakdown" class="{{ ($tipoPagoSeleccionado ?? 'contado') === 'msi' ? '' : 'hidden' }} mt-3 pt-2.5 border-t border-emerald-200/80">
+                                <div id="cart-msi-breakdown" class="{{ ($tipoPagoSeleccionado ?? 'contado') === 'msi' ? '' : 'hidden' }} mt-3 pt-2.5 border-t border-zinc-200">
                                     <div class="flex items-center justify-between mb-2">
-                                        <span class="text-[10.5px] font-black uppercase text-emerald-950">Elige a cuántos meses deseas pagar:</span>
-                                        <span class="text-[9px] text-zinc-500 font-bold uppercase tracking-wider">Toca una opción</span>
+                                        <span class="text-[10.5px] font-bold uppercase text-zinc-900">Elige a cuántos meses deseas pagar:</span>
+                                        <span class="text-[9px] text-zinc-400 font-medium uppercase tracking-wider">Toca una opción</span>
                                     </div>
                                     <div class="grid grid-cols-4 gap-1.5 text-center font-sans">
                                         <!-- 3 Meses -->
                                         <button type="button" id="btn-msi-cart-3" onclick="seleccionarMesesMsi(3, event)"
-                                             class="cursor-pointer rounded-xl p-1.5 transition-all text-left flex flex-col justify-between {{ ($mesesMsiSeleccionado ?? 12) == 3 ? 'border-2 border-emerald-600 bg-emerald-100/95 shadow-sm ring-2 ring-emerald-500/20' : 'bg-white border border-emerald-200/90 hover:border-emerald-400 hover:bg-emerald-50/50' }}">
-                                            <span class="block text-[8.5px] uppercase font-bold text-center {{ ($mesesMsiSeleccionado ?? 12) == 3 ? 'text-emerald-950 font-black' : 'text-zinc-600' }}">3 Meses</span>
-                                            <span class="text-[10.5px] font-black block font-sans text-center mt-0.5 {{ ($mesesMsiSeleccionado ?? 12) == 3 ? 'text-emerald-950' : 'text-zinc-900' }}">${{ number_format($cuotaMsi3, 2, '.', ',') }}</span>
-                                            <span class="text-[8px] text-zinc-500 block text-center">/ mes</span>
+                                             class="cursor-pointer rounded-xl p-1.5 transition-all text-left flex flex-col justify-between {{ ($mesesMsiSeleccionado ?? 12) == 3 ? 'border-2 border-zinc-900 bg-zinc-900 text-white shadow-xs' : 'bg-white border border-zinc-200 hover:border-zinc-400 text-zinc-800' }}">
+                                            <span class="block text-[8.5px] uppercase font-semibold text-center {{ ($mesesMsiSeleccionado ?? 12) == 3 ? 'text-zinc-200' : 'text-zinc-500' }}">3 Meses</span>
+                                            <span class="text-[10.5px] font-bold block font-sans text-center mt-0.5 {{ ($mesesMsiSeleccionado ?? 12) == 3 ? 'text-white' : 'text-zinc-950' }}">${{ number_format($cuotaMsi3, 2, '.', ',') }}</span>
+                                            <span class="text-[8px] block text-center {{ ($mesesMsiSeleccionado ?? 12) == 3 ? 'text-zinc-300' : 'text-zinc-400' }}">/ mes</span>
                                         </button>
                                         <!-- 6 Meses -->
                                         <button type="button" id="btn-msi-cart-6" onclick="seleccionarMesesMsi(6, event)"
-                                             class="cursor-pointer rounded-xl p-1.5 transition-all text-left flex flex-col justify-between {{ ($mesesMsiSeleccionado ?? 12) == 6 ? 'border-2 border-emerald-600 bg-emerald-100/95 shadow-sm ring-2 ring-emerald-500/20' : 'bg-white border border-emerald-200/90 hover:border-emerald-400 hover:bg-emerald-50/50' }}">
-                                            <span class="block text-[8.5px] uppercase font-bold text-center {{ ($mesesMsiSeleccionado ?? 12) == 6 ? 'text-emerald-950 font-black' : 'text-zinc-600' }}">6 Meses</span>
-                                            <span class="text-[10.5px] font-black block font-sans text-center mt-0.5 {{ ($mesesMsiSeleccionado ?? 12) == 6 ? 'text-emerald-950' : 'text-zinc-900' }}">${{ number_format($cuotaMsi6, 2, '.', ',') }}</span>
-                                            <span class="text-[8px] text-zinc-500 block text-center">/ mes</span>
+                                             class="cursor-pointer rounded-xl p-1.5 transition-all text-left flex flex-col justify-between {{ ($mesesMsiSeleccionado ?? 12) == 6 ? 'border-2 border-zinc-900 bg-zinc-900 text-white shadow-xs' : 'bg-white border border-zinc-200 hover:border-zinc-400 text-zinc-800' }}">
+                                            <span class="block text-[8.5px] uppercase font-semibold text-center {{ ($mesesMsiSeleccionado ?? 12) == 6 ? 'text-zinc-200' : 'text-zinc-500' }}">6 Meses</span>
+                                            <span class="text-[10.5px] font-bold block font-sans text-center mt-0.5 {{ ($mesesMsiSeleccionado ?? 12) == 6 ? 'text-white' : 'text-zinc-950' }}">${{ number_format($cuotaMsi6, 2, '.', ',') }}</span>
+                                            <span class="text-[8px] block text-center {{ ($mesesMsiSeleccionado ?? 12) == 6 ? 'text-zinc-300' : 'text-zinc-400' }}">/ mes</span>
                                         </button>
                                         <!-- 9 Meses -->
                                         <button type="button" id="btn-msi-cart-9" onclick="seleccionarMesesMsi(9, event)"
-                                             class="cursor-pointer rounded-xl p-1.5 transition-all text-left flex flex-col justify-between {{ ($mesesMsiSeleccionado ?? 12) == 9 ? 'border-2 border-emerald-600 bg-emerald-100/95 shadow-sm ring-2 ring-emerald-500/20' : 'bg-white border border-emerald-200/90 hover:border-emerald-400 hover:bg-emerald-50/50' }}">
-                                            <span class="block text-[8.5px] uppercase font-bold text-center {{ ($mesesMsiSeleccionado ?? 12) == 9 ? 'text-emerald-950 font-black' : 'text-zinc-600' }}">9 Meses</span>
-                                            <span class="text-[10.5px] font-black block font-sans text-center mt-0.5 {{ ($mesesMsiSeleccionado ?? 12) == 9 ? 'text-emerald-950' : 'text-zinc-900' }}">${{ number_format($cuotaMsi9, 2, '.', ',') }}</span>
-                                            <span class="text-[8px] text-zinc-500 block text-center">/ mes</span>
+                                             class="cursor-pointer rounded-xl p-1.5 transition-all text-left flex flex-col justify-between {{ ($mesesMsiSeleccionado ?? 12) == 9 ? 'border-2 border-zinc-900 bg-zinc-900 text-white shadow-xs' : 'bg-white border border-zinc-200 hover:border-zinc-400 text-zinc-800' }}">
+                                            <span class="block text-[8.5px] uppercase font-semibold text-center {{ ($mesesMsiSeleccionado ?? 12) == 9 ? 'text-zinc-200' : 'text-zinc-500' }}">9 Meses</span>
+                                            <span class="text-[10.5px] font-bold block font-sans text-center mt-0.5 {{ ($mesesMsiSeleccionado ?? 12) == 9 ? 'text-white' : 'text-zinc-950' }}">${{ number_format($cuotaMsi9, 2, '.', ',') }}</span>
+                                            <span class="text-[8px] block text-center {{ ($mesesMsiSeleccionado ?? 12) == 9 ? 'text-zinc-300' : 'text-zinc-400' }}">/ mes</span>
                                         </button>
                                         <!-- 12 Meses -->
                                         <button type="button" id="btn-msi-cart-12" onclick="seleccionarMesesMsi(12, event)"
-                                             class="cursor-pointer rounded-xl p-1.5 transition-all text-left flex flex-col justify-between {{ ($mesesMsiSeleccionado ?? 12) == 12 ? 'border-2 border-emerald-600 bg-emerald-100/95 shadow-sm ring-2 ring-emerald-500/20' : 'bg-white border border-emerald-200/90 hover:border-emerald-400 hover:bg-emerald-50/50' }}">
-                                            <span class="block text-[8.5px] uppercase font-bold text-center {{ ($mesesMsiSeleccionado ?? 12) == 12 ? 'text-emerald-950 font-black' : 'text-zinc-600' }}">12 Meses</span>
-                                            <span class="text-[10.5px] font-black block font-sans text-center mt-0.5 {{ ($mesesMsiSeleccionado ?? 12) == 12 ? 'text-emerald-950' : 'text-zinc-900' }}">${{ number_format($cuotaMsi12, 2, '.', ',') }}</span>
-                                            <span class="text-[8px] text-zinc-500 block text-center">/ mes</span>
+                                             class="cursor-pointer rounded-xl p-1.5 transition-all text-left flex flex-col justify-between {{ ($mesesMsiSeleccionado ?? 12) == 12 ? 'border-2 border-zinc-900 bg-zinc-900 text-white shadow-xs' : 'bg-white border border-zinc-200 hover:border-zinc-400 text-zinc-800' }}">
+                                            <span class="block text-[8.5px] uppercase font-semibold text-center {{ ($mesesMsiSeleccionado ?? 12) == 12 ? 'text-zinc-200' : 'text-zinc-500' }}">12 Meses</span>
+                                            <span class="text-[10.5px] font-bold block font-sans text-center mt-0.5 {{ ($mesesMsiSeleccionado ?? 12) == 12 ? 'text-white' : 'text-zinc-950' }}">${{ number_format($cuotaMsi12, 2, '.', ',') }}</span>
+                                            <span class="text-[8px] block text-center {{ ($mesesMsiSeleccionado ?? 12) == 12 ? 'text-zinc-300' : 'text-zinc-400' }}">/ mes</span>
                                         </button>
                                     </div>
 
                                     <!-- Recuadro informativo con la cantidad exacta -->
-                                    <div id="cart-msi-plan-info" class="mt-2.5 p-2.5 bg-white rounded-xl border border-emerald-300 shadow-2xs text-[11px] font-sans">
+                                    <div id="cart-msi-plan-info" class="mt-2.5 p-2.5 bg-zinc-50/70 rounded-xl border border-zinc-200 text-[11px] font-sans">
                                         <div class="flex items-center justify-between">
-                                            <span class="font-extrabold text-emerald-950 flex items-center gap-1">
-                                                <span class="text-emerald-700 font-black">✓</span> Plazo seleccionado:
+                                            <span class="font-semibold text-zinc-900 flex items-center gap-1">
+                                                <span class="text-zinc-700">✓</span> Plazo seleccionado:
                                             </span>
-                                            <span id="cart-msi-plan-summary" class="font-black text-emerald-900 text-xs">
+                                            <span id="cart-msi-plan-summary" class="font-bold text-zinc-950 text-xs">
                                                 {{ $mActual }} meses de ${{ number_format($cActual, 2, '.', ',') }}/m
                                             </span>
                                         </div>
-                                        <div class="flex items-center justify-between mt-1 pt-1 border-t border-emerald-100 text-[10px] text-zinc-600">
+                                        <div class="flex items-center justify-between mt-1 pt-1 border-t border-zinc-200/60 text-[10px] text-zinc-500">
                                             <span>Monto total exacto a pagar:</span>
-                                            <strong class="text-zinc-950 font-extrabold">${{ number_format($totalMsi, 2, '.', ',') }} MXN</strong>
+                                            <strong class="text-zinc-950 font-bold">${{ number_format($totalMsi, 2, '.', ',') }} MXN</strong>
                                         </div>
                                     </div>
-                                    <p class="text-[9.5px] text-zinc-500 italic mt-1.5 leading-tight">* Podrás confirmar tu plazo de <span id="cart-meses-hint" class="font-bold text-emerald-900">{{ $mActual }}</span> meses sin intereses con tu tarjeta de crédito participante en Stripe.</p>
+                                    <p class="text-[9.5px] text-zinc-400 italic mt-1.5 leading-tight">* Podrás confirmar tu plazo de <span id="cart-meses-hint" class="font-semibold text-zinc-700">{{ $mActual }}</span> meses sin intereses con tu tarjeta de crédito participante en Stripe.</p>
                                 </div>
                             </div>
                         </div>
@@ -454,7 +453,7 @@
                     @endif
 
                     <!-- Total Estimado -->
-                    <div class="flex items-center justify-between py-4 text-zinc-950">
+                    <div class="flex items-center justify-between py-4 text-zinc-950 border-t border-zinc-150 mt-3">
                         <span id="label-total-cart" class="text-sm sm:text-base font-bold">
                             @if($promoActiva ?? \App\Models\Producto::isCampanaPromocionalActiva())
                                 Total estimado ({{ ($tipoPagoSeleccionado ?? 'contado') === 'msi' ? 'Meses Sin Intereses' : 'Contado' }})
@@ -462,24 +461,24 @@
                                 Total estimado
                             @endif
                         </span>
-                        <span id="valor-total-cart" class="text-xl sm:text-2xl font-extrabold font-sans text-emerald-900">
+                        <span id="valor-total-cart" class="text-xl sm:text-2xl font-bold font-sans text-zinc-950">
                             ${{ number_format($total, 2, '.', ',') }}
                         </span>
                     </div>
 
-                    <!-- Botón Principal "Continuar" combinando con los colores de la marca -->
-                    <div class="mt-2 space-y-3">
+                    <!-- Botón Principal "Continuar" -->
+                    <div class="mt-2 space-y-2.5">
                         @if(!empty($carrito))
-                            <a id="btn-continuar-checkout" href="{{ route('checkout') }}{{ ($promoActiva ?? \App\Models\Producto::isCampanaPromocionalActiva()) ? '?tipo_pago=' . ($tipoPagoSeleccionado ?? 'contado') . '&meses_msi=' . ($mesesMsiSeleccionado ?? 12) : '' }}" class="w-full block text-center bg-amber-800 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold uppercase tracking-wider py-4 rounded-2xl transition-all shadow-md hover:shadow-amber-900/30 active:scale-98 border border-white/20">
+                            <a id="btn-continuar-checkout" href="{{ route('checkout') }}{{ ($promoActiva ?? \App\Models\Producto::isCampanaPromocionalActiva()) ? '?tipo_pago=' . ($tipoPagoSeleccionado ?? 'contado') . '&meses_msi=' . ($mesesMsiSeleccionado ?? 12) : '' }}" class="w-full block text-center bg-zinc-900 hover:bg-black text-white text-xs sm:text-sm font-bold uppercase tracking-wider py-4 rounded-xl transition-all shadow-xs active:scale-98">
                                 Continuar
                             </a>
                         @else
-                            <button disabled class="w-full block text-center bg-zinc-200 text-zinc-400 text-xs sm:text-sm font-bold uppercase tracking-wider py-4 rounded-2xl cursor-not-allowed">
+                            <button disabled class="w-full block text-center bg-zinc-200 text-zinc-400 text-xs sm:text-sm font-bold uppercase tracking-wider py-4 rounded-xl cursor-not-allowed">
                                 Continuar
                             </button>
                         @endif
 
-                        <a href="{{ route('catalogo') }}" class="w-full block text-center border border-zinc-300 hover:bg-zinc-50 text-zinc-700 text-xs font-bold uppercase tracking-wider py-3.5 rounded-2xl transition-colors">
+                        <a href="{{ route('catalogo') }}" class="w-full block text-center border border-zinc-200 hover:bg-zinc-50 text-zinc-700 hover:text-zinc-950 text-xs font-semibold uppercase tracking-wider py-3.5 rounded-xl transition-colors">
                             Seguir Comprando
                         </a>
                     </div>
@@ -555,15 +554,15 @@
             const btn = document.getElementById('btn-msi-cart-' + m);
             if (btn) {
                 if (m === meses) {
-                    btn.className = 'cursor-pointer rounded-xl p-1.5 transition-all text-left flex flex-col justify-between border-2 border-emerald-600 bg-emerald-100/95 shadow-sm ring-2 ring-emerald-500/20';
+                    btn.className = 'cursor-pointer rounded-xl p-1.5 transition-all text-left flex flex-col justify-between border-2 border-zinc-900 bg-zinc-900 text-white shadow-xs';
                     const spans = btn.querySelectorAll('span');
-                    if (spans[0]) spans[0].className = 'block text-[8.5px] uppercase font-black text-emerald-950 text-center';
-                    if (spans[1]) spans[1].className = 'text-[10.5px] font-black block font-sans text-center mt-0.5 text-emerald-950';
+                    if (spans[0]) spans[0].className = 'block text-[8.5px] uppercase font-bold text-zinc-300 text-center';
+                    if (spans[1]) spans[1].className = 'text-[10.5px] font-bold block font-sans text-center mt-0.5 text-white';
                 } else {
-                    btn.className = 'cursor-pointer rounded-xl p-1.5 transition-all text-left flex flex-col justify-between bg-white border border-emerald-200/90 hover:border-emerald-400 hover:bg-emerald-50/50';
+                    btn.className = 'cursor-pointer rounded-xl p-1.5 transition-all text-left flex flex-col justify-between bg-white border border-zinc-200 hover:border-zinc-400 hover:bg-zinc-50';
                     const spans = btn.querySelectorAll('span');
-                    if (spans[0]) spans[0].className = 'block text-[8.5px] uppercase font-bold text-zinc-600 text-center';
-                    if (spans[1]) spans[1].className = 'text-[10.5px] font-black block font-sans text-center mt-0.5 text-zinc-900';
+                    if (spans[0]) spans[0].className = 'block text-[8.5px] uppercase font-semibold text-zinc-500 text-center';
+                    if (spans[1]) spans[1].className = 'text-[10.5px] font-bold block font-sans text-center mt-0.5 text-zinc-900';
                 }
             }
         });
@@ -642,21 +641,21 @@
         if (tipo === 'msi') {
             if (radioMsi) radioMsi.checked = true;
             if (cardMsi) {
-                cardMsi.className = 'p-3.5 rounded-2xl border-2 border-emerald-600 bg-emerald-50/70 shadow-xs cursor-pointer transition-all duration-150';
+                cardMsi.className = 'p-3.5 rounded-2xl border-2 border-zinc-900 bg-zinc-50/70 shadow-xs cursor-pointer transition-all duration-150';
             }
             if (cardContado) {
-                cardContado.className = 'p-3.5 rounded-2xl border-2 border-zinc-200 bg-zinc-50/70 hover:border-emerald-400 cursor-pointer transition-all duration-150';
+                cardContado.className = 'p-3.5 rounded-2xl border border-zinc-200 bg-white hover:border-zinc-300 cursor-pointer transition-all duration-150';
             }
             if (breakdownMsi) breakdownMsi.classList.remove('hidden');
             if (labelTotal) labelTotal.textContent = 'Total estimado (Meses Sin Intereses)';
             if (valorTotal) {
                 valorTotal.textContent = '$' + totalMsiFormatted;
-                valorTotal.className = 'text-xl sm:text-2xl font-extrabold font-sans text-emerald-900';
+                valorTotal.className = 'text-xl sm:text-2xl font-bold font-sans text-zinc-950';
             }
             if (valorSubtotal) valorSubtotal.textContent = '$' + subtotalMsiFormatted;
             if (valorEnvio) {
                 valorEnvio.innerHTML = (envioMsiVal === 0) 
-                    ? '<span class="font-bold text-emerald-700 uppercase text-xs">Gratis</span>' 
+                    ? '<span class="font-bold text-zinc-950 uppercase text-xs">Gratis</span>' 
                     : '$' + envioMsiFormatted;
             }
             if (btnContinuar) {
@@ -670,21 +669,21 @@
         } else {
             if (radioContado) radioContado.checked = true;
             if (cardContado) {
-                cardContado.className = 'p-3.5 rounded-2xl border-2 border-emerald-600 bg-emerald-50/70 shadow-xs cursor-pointer transition-all duration-150';
+                cardContado.className = 'p-3.5 rounded-2xl border-2 border-zinc-900 bg-zinc-50/70 shadow-xs cursor-pointer transition-all duration-150';
             }
             if (cardMsi) {
-                cardMsi.className = 'p-3.5 rounded-2xl border-2 border-zinc-200 bg-zinc-50/70 hover:border-emerald-400 cursor-pointer transition-all duration-150';
+                cardMsi.className = 'p-3.5 rounded-2xl border border-zinc-200 bg-white hover:border-zinc-300 cursor-pointer transition-all duration-150';
             }
             if (breakdownMsi) breakdownMsi.classList.add('hidden');
             if (labelTotal) labelTotal.textContent = 'Total estimado (Contado)';
             if (valorTotal) {
                 valorTotal.textContent = '$' + totalContadoFormatted;
-                valorTotal.className = 'text-xl sm:text-2xl font-extrabold font-sans text-emerald-900';
+                valorTotal.className = 'text-xl sm:text-2xl font-bold font-sans text-zinc-950';
             }
             if (valorSubtotal) valorSubtotal.textContent = '$' + subtotalContadoFormatted;
             if (valorEnvio) {
                 valorEnvio.innerHTML = (envioContadoVal === 0) 
-                    ? '<span class="font-bold text-emerald-700 uppercase text-xs">Gratis</span>' 
+                    ? '<span class="font-bold text-zinc-950 uppercase text-xs">Gratis</span>' 
                     : '$' + envioContadoFormatted;
             }
             if (btnContinuar) {

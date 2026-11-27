@@ -2077,10 +2077,35 @@ class PrincipalController extends Controller
             ]);
         }
 
+        // Generar texto para WhatsApp con los productos del carrito (si los hay)
+        $carrito = session()->get('carrito', []);
+        $itemsTexto = "";
+        $totalCarrito = 0;
+        foreach ($carrito as $item) {
+            $cant = $item['cantidad'] ?? 1;
+            $nombre = $item['nombre'] ?? 'Producto';
+            $acabado = !empty($item['color']) ? " (Acabado: {$item['color']})" : (!empty($item['subarticulo_nombre']) ? " ({$item['subarticulo_nombre']})" : "");
+            $precio = (float)($item['precio_contado'] ?? $item['precio'] ?? 0);
+            $totalItem = $precio * $cant;
+            $totalCarrito += $totalItem;
+            $itemsTexto .= "• {$cant}x {$nombre}{$acabado}\n";
+        }
+
+        if (!empty($carrito)) {
+            $msgWhats = "Hola, mi código postal es {$cp} y está fuera de su cobertura habitual. Me gustaría cotizar la entrega para lo que tengo en mi carrito:\n\n{$itemsTexto}\nTotal estimado: $" . number_format($totalCarrito, 2, '.', ',') . " MXN.\n\n¿Podrían ayudarme a revisar opciones de entrega?";
+        } else {
+            $msgWhats = "Hola, mi código postal es {$cp} y está fuera de su cobertura habitual. Escríbenos y revisamos opciones de entrega.";
+        }
+
+        $whatsappUrl = "https://wa.me/5212226702641?text=" . rawurlencode($msgWhats);
+
         $coberturaInfo = [
             'codigo_postal' => $cp,
             'tiene_cobertura' => false,
-            'mensaje' => "Por el momento no contamos con cobertura de envío directo al CP {$cp}. ¡Estamos trabajando para llegar muy pronto a tu localidad!",
+            'titulo' => 'Tu código postal está fuera de nuestra cobertura habitual.',
+            'mensaje' => 'Escríbenos y revisamos opciones de entrega.',
+            'whatsapp_url' => $whatsappUrl,
+            'tiene_carrito' => !empty($carrito),
         ];
 
         session(['codigo_postal' => $cp, 'cobertura_info' => $coberturaInfo]);

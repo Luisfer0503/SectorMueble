@@ -7,11 +7,11 @@
     <div class="bg-zinc-50 border-b border-zinc-150 py-4">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <nav class="flex text-xs font-medium text-zinc-500 space-x-2">
-                <a href="{{ route('inicio') }}" class="hover:text-amber-800 transition-colors">Inicio</a>
+                <a href="{{ route('inicio') }}" class="hover:text-zinc-950 transition-colors">Inicio</a>
                 <span>/</span>
-                <a href="{{ route('catalogo') }}" class="hover:text-amber-800 transition-colors">Catálogo</a>
+                <a href="{{ route('catalogo') }}" class="hover:text-zinc-950 transition-colors">Catálogo</a>
                 <span>/</span>
-                <a href="{{ route('catalogo', ['categoria' => $producto->categoria]) }}" class="hover:text-amber-800 transition-colors">{{ $producto->categoria }}</a>
+                <a href="{{ route('catalogo', ['categoria' => $producto->categoria]) }}" class="hover:text-zinc-950 transition-colors">{{ $producto->categoria }}</a>
                 <span>/</span>
                 <span class="text-zinc-800 truncate">{{ $producto->nombre }}</span>
             </nav>
@@ -43,12 +43,12 @@
                     @endif
 
                     @if($producto->destacado)
-                        <span class="absolute top-4 left-4 bg-amber-850/95 text-white text-[10px] font-extrabold px-3 py-1 uppercase rounded-full tracking-wider shadow-md z-10 backdrop-blur-sm">Destacado</span>
+                        <span class="absolute top-4 left-4 bg-zinc-950/90 text-white text-[9.5px] font-semibold px-2.5 py-0.5 uppercase rounded-full tracking-wider shadow-xs z-10 backdrop-blur-sm">Destacado</span>
                     @endif
 
                     <!-- Zoom Overlay Hint -->
-                    <div class="absolute bottom-3 right-3 bg-white/90 backdrop-blur-md border border-zinc-200/80 text-zinc-850 text-xs font-bold px-3 py-1.5 rounded-full shadow-lg opacity-0 group-hover:opacity-100 transition-all duration-300 flex items-center space-x-1.5 pointer-events-none">
-                        <svg class="w-4 h-4 text-amber-800" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <div class="absolute bottom-3 right-3 bg-white/95 backdrop-blur-md border border-zinc-200/80 text-zinc-900 text-xs font-semibold px-3 py-1.5 rounded-full shadow-xs opacity-0 group-hover:opacity-100 transition-all duration-300 flex items-center space-x-1.5 pointer-events-none">
+                        <svg class="w-4 h-4 text-zinc-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/>
                         </svg>
                         <span>Clic para ampliar</span>
@@ -59,7 +59,7 @@
                 <div class="flex items-center space-x-3 pt-1">
                     <button type="button" 
                             onclick="setMainProductPhoto('{{ $producto->imagen_url }}', this)" 
-                            class="photo-thumb-btn border-2 border-[#5C4033] rounded-xl p-1.5 w-16 h-16 bg-zinc-50 flex items-center justify-center shadow-sm overflow-hidden focus:outline-none transition-all cursor-pointer hover:scale-105"
+                            class="photo-thumb-btn border-2 border-zinc-950 rounded-xl p-1.5 w-16 h-16 bg-white flex items-center justify-center shadow-xs overflow-hidden focus:outline-none transition-all cursor-pointer hover:scale-105"
                             title="Foto Principal">
                         <img src="{{ $producto->imagen_url }}" alt="Foto Principal" class="max-w-full max-h-full object-contain">
                     </button>
@@ -67,7 +67,7 @@
                     @if($producto->imagen_secundaria_url)
                         <button type="button" 
                                 onclick="setMainProductPhoto('{{ $producto->imagen_secundaria_url }}', this)" 
-                                class="photo-thumb-btn border-2 border-zinc-200 hover:border-amber-700 rounded-xl p-1.5 w-16 h-16 bg-zinc-50 flex items-center justify-center shadow-sm overflow-hidden focus:outline-none transition-all cursor-pointer hover:scale-105"
+                                class="photo-thumb-btn border border-zinc-200 hover:border-zinc-400 rounded-xl p-1.5 w-16 h-16 bg-white flex items-center justify-center shadow-xs overflow-hidden focus:outline-none transition-all cursor-pointer hover:scale-105"
                                 title="Foto Secundaria">
                             <img src="{{ $producto->imagen_secundaria_url }}" alt="Foto Secundaria" class="max-w-full max-h-full object-contain">
                         </button>
@@ -75,8 +75,8 @@
 
                     <button type="button" 
                             onclick="openDimensionModal(document.getElementById('main-product-image').src, '{{ $producto->nombre }}')" 
-                            class="text-xs font-bold text-[#5C4033] hover:text-[#4A382A] flex items-center space-x-1.5 border border-[#D9C5B2] bg-[#F5EBE0] hover:bg-[#E8DCCF] px-3.5 py-2.5 rounded-xl transition-colors cursor-pointer ml-auto">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            class="text-xs font-semibold text-zinc-700 hover:text-zinc-950 flex items-center space-x-1.5 border border-zinc-200 bg-white hover:bg-zinc-50 px-3.5 py-2.5 rounded-xl transition-all cursor-pointer ml-auto shadow-2xs">
+                        <svg class="w-4 h-4 text-zinc-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/>
                         </svg>
                         <span>Ampliar Fotografía</span>
@@ -88,13 +88,15 @@
                     $detalles = $producto->detalles->where('activo', true);
                     $primerDetalle = $detalles->first();
                 @endphp
-                <div class="bg-white border border-zinc-200 rounded-2xl p-4 shadow-sm">
+                <div class="bg-white border border-zinc-200/90 rounded-2xl p-4 shadow-xs">
                     <div class="flex items-center justify-between mb-3">
                         <div class="flex items-center space-x-2">
-                            <span class="text-sm">📦</span>
-                            <span class="text-xs font-bold uppercase tracking-wider text-zinc-700">Subartículos y Acabados</span>
+                            <svg class="w-4 h-4 text-zinc-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                            </svg>
+                            <span class="text-xs font-bold uppercase tracking-wider text-zinc-800">Subartículos y Acabados</span>
                         </div>
-                        <span id="selected-color-label" class="text-xs font-bold text-[#5C4033] bg-[#F5EBE0] border border-[#D9C5B2] px-2.5 py-0.5 rounded-full">
+                        <span id="selected-color-label" class="text-xs font-semibold text-zinc-800 bg-zinc-100 border border-zinc-200/80 px-2.5 py-0.5 rounded-full">
                             {{ $primerDetalle->nombre ?? 'Original / Natural' }}
                         </span>
                     </div>
@@ -114,29 +116,29 @@
                                     data-agotado="{{ $det->agotado ? '1' : '0' }}"
                                     data-ultima-pieza="{{ $det->ultima_pieza ? '1' : '0' }}"
                                     onclick="switchSubArticulo('{{ $det->id }}')" 
-                                    class="subarticulo-btn relative flex flex-col items-center p-2 sm:p-2.5 rounded-xl border-2 {{ $idx === 0 ? 'border-[#5C4033] bg-[#F5EBE0] ring-2 ring-[#88674B]/30' : 'border-zinc-200 bg-white' }} transition-all cursor-pointer hover:shadow-md group">
+                                    class="subarticulo-btn relative flex flex-col items-center p-2 sm:p-2.5 rounded-xl border-2 {{ $idx === 0 ? 'border-zinc-950 bg-zinc-50 shadow-xs ring-1 ring-zinc-950/20' : 'border-zinc-200/90 bg-white hover:border-zinc-400' }} transition-all cursor-pointer group">
                                 
                                 {{-- Contenedor de la foto pequeña del subartículo con su badge directo --}}
                                 <div class="relative w-12 h-12 sm:w-14 sm:h-14 rounded-xl shadow-xs border border-zinc-200 overflow-hidden bg-zinc-100 group-hover:scale-105 transition-transform flex items-center justify-center">
                                     @if(!empty($det->imagen))
                                         <img src="{{ $det->imagen_url }}" alt="{{ $det->nombre }}" class="w-full h-full object-cover">
                                     @else
-                                        <span class="text-xs font-bold text-[#5C4033]">🪵</span>
+                                        <span class="text-xs font-bold text-zinc-700">🪵</span>
                                     @endif
 
                                     @if($det->agotado)
                                         <div class="absolute inset-0 bg-black/60 backdrop-blur-[0.5px] flex items-center justify-center p-0.5">
-                                            <span class="text-[7.5px] font-black uppercase text-white bg-rose-600 px-1 py-0.5 rounded shadow leading-none text-center">Agotado</span>
+                                            <span class="text-[7.5px] font-bold uppercase text-white bg-zinc-900 px-1 py-0.5 rounded shadow leading-none text-center">Agotado</span>
                                         </div>
                                     @elseif($det->ultima_pieza)
-                                        <div class="absolute bottom-0 inset-x-0 bg-orange-600 text-white text-[7.5px] font-black uppercase text-center py-0.5 leading-none shadow-sm">
+                                        <div class="absolute bottom-0 inset-x-0 bg-zinc-900 text-white text-[7.5px] font-bold uppercase text-center py-0.5 leading-none shadow-sm">
                                             ⚡ Última
                                         </div>
                                     @endif
                                 </div>
 
                                 <span class="text-[11px] font-bold text-zinc-900 mt-1.5 truncate max-w-full text-center leading-tight">{{ $det->nombre }}</span>
-                                <span class="text-[9px] font-extrabold text-[#5C4033] mt-0.5 font-sans">$ {{ number_format((float)($det->precio ?? $producto->precio), 2, '.', ',') }}</span>
+                                <span class="text-[9.5px] font-bold text-zinc-700 mt-0.5 font-sans">$ {{ number_format((float)($det->precio ?? $producto->precio), 2, '.', ',') }}</span>
                             </button>
                         @endforeach
                     </div>
@@ -165,7 +167,7 @@
                     <!-- Subartículo Seleccionado (Información de producto_detalles) -->
                     <div class="mt-2.5 flex items-center space-x-2">
                         <span class="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Subartículo:</span>
-                        <span id="selected-subarticulo-nombre" class="text-xs font-extrabold text-[#5C4033] bg-[#F5EBE0] border border-[#D9C5B2] px-3 py-1 rounded-full shadow-2xs">
+                        <span id="selected-subarticulo-nombre" class="text-xs font-semibold text-zinc-800 bg-zinc-100 border border-zinc-200/80 px-3 py-0.5 rounded-full shadow-2xs">
                             {{ $primerDetalle->nombre ?? $producto->nombre }}
                         </span>
                     </div>
@@ -195,7 +197,7 @@
                             {{-- Precio base tachado --}}
                             <div class="flex items-center space-x-2">
                                 <span class="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Precio regular:</span>
-                                <span id="price-original-display" class="text-base text-zinc-400 line-through font-sans font-bold">
+                                <span id="price-original-display" class="text-base text-zinc-400 line-through font-sans font-medium">
                                     $ {{ number_format($precioInicialSub, 2, '.', ',') }} MXN
                                 </span>
                             </div>
@@ -203,73 +205,72 @@
                             {{-- Cuadrículas de Opciones Promocionales: Contado y MSI --}}
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
                                 {{-- Opción 1: Pago de Contado --}}
-                                <div id="card-detalle-contado" onclick="seleccionarModalidadDetalle('contado')" class="relative bg-emerald-50/90 border-2 border-emerald-600 rounded-2xl p-4 shadow-md transition-all cursor-pointer flex flex-col justify-between ring-2 ring-emerald-500/20">
+                                <div id="card-detalle-contado" onclick="seleccionarModalidadDetalle('contado')" class="relative bg-zinc-50/70 border-2 border-zinc-950 rounded-2xl p-4 shadow-xs transition-all cursor-pointer flex flex-col justify-between ring-1 ring-zinc-950/10">
                                     <div>
                                         <div class="flex items-center justify-between gap-1 mb-2">
                                             <div class="flex items-center gap-1.5">
-                                                <span id="badge-check-contado" class="h-4 w-4 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] font-bold">✓</span>
-                                                <span class="text-[10px] font-black uppercase tracking-wider text-emerald-950">Pago de Contado</span>
+                                                <span id="badge-check-contado" class="h-4 w-4 rounded-full bg-zinc-950 text-white flex items-center justify-center text-[10px] font-bold">✓</span>
+                                                <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-950">Pago de Contado</span>
                                             </div>
-                                            <span id="badge-pct-contado-display" class="bg-rose-600 text-white text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-wider shadow-xs">
+                                            <span id="badge-pct-contado-display" class="bg-zinc-950 text-white text-[9.5px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider">
                                                 -{{ $pctContado }}% OFF
                                             </span>
                                         </div>
                                         <div class="flex items-baseline gap-1 mt-1">
-                                            <span id="price-contado-display" class="text-2xl sm:text-3xl font-extrabold text-emerald-850 font-sans tracking-tight">
+                                            <span id="price-contado-display" class="text-2xl sm:text-3xl font-bold text-zinc-950 font-sans tracking-tight">
                                                 $ {{ number_format($precioContadoInicial, 2, '.', ',') }}
                                             </span>
-                                            <span class="text-[11px] font-bold text-zinc-600">MXN</span>
+                                            <span class="text-[11px] font-bold text-zinc-500">MXN</span>
                                         </div>
-                                        <p class="text-[11px] font-semibold text-emerald-700 mt-1 flex items-center gap-1">
-                                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                                            <span>Ahorras <strong id="price-ahorro-contado-display" class="font-bold">$ {{ number_format($ahorroContado, 2, '.', ',') }} MXN</strong></span>
+                                        <p class="text-xs font-medium text-zinc-500 mt-1 flex items-center gap-1">
+                                            <span>Ahorras <strong id="price-ahorro-contado-display" class="font-bold text-zinc-950">$ {{ number_format($ahorroContado, 2, '.', ',') }} MXN</strong></span>
                                         </p>
                                     </div>
-                                    <span class="text-[10px] text-zinc-500 block mt-2.5 pt-2 border-t border-emerald-200/50">1 sola exhibición (Tarjeta, Transferencia o Efectivo)</span>
+                                    <span class="text-[10px] text-zinc-400 block mt-2.5 pt-2 border-t border-zinc-200/60">1 sola exhibición (Tarjeta, Transferencia o Efectivo)</span>
                                 </div>
 
                                 {{-- Opción 2: Meses Sin Intereses --}}
-                                <div id="card-detalle-msi" onclick="seleccionarModalidadDetalle('msi')" class="relative bg-zinc-50/60 border-2 border-zinc-200 rounded-2xl p-4 shadow-2xs transition-all hover:border-amber-400 cursor-pointer flex flex-col justify-between opacity-80">
+                                <div id="card-detalle-msi" onclick="seleccionarModalidadDetalle('msi')" class="relative bg-white border border-zinc-200 rounded-2xl p-4 shadow-2xs transition-all hover:border-zinc-400 cursor-pointer flex flex-col justify-between">
                                     <div>
                                         <div class="flex items-center justify-between gap-1 mb-2">
                                             <div class="flex items-center gap-1.5">
-                                                <span id="badge-check-msi" class="hidden h-4 w-4 rounded-full bg-amber-700 text-white flex items-center justify-center text-[10px] font-bold">✓</span>
-                                                <span class="text-[10px] font-black uppercase tracking-wider text-amber-950">Meses Sin Intereses</span>
+                                                <span id="badge-check-msi" class="hidden h-4 w-4 rounded-full bg-zinc-950 text-white flex items-center justify-center text-[10px] font-bold">✓</span>
+                                                <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-950">Meses Sin Intereses</span>
                                             </div>
-                                            <span id="badge-pct-msi-display" class="bg-[#1E2440] text-white border border-white/20 text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-wider shadow-xs">
+                                            <span id="badge-pct-msi-display" class="bg-zinc-100 text-zinc-800 border border-zinc-200 text-[9.5px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider">
                                                 -{{ $pctMsi }}% + MSI
                                             </span>
                                         </div>
                                         <div class="flex items-baseline gap-1 mt-1">
-                                            <span id="price-msi-12-display" class="text-2xl sm:text-3xl font-extrabold text-amber-950 font-sans tracking-tight">
+                                            <span id="price-msi-12-display" class="text-2xl sm:text-3xl font-bold text-zinc-950 font-sans tracking-tight">
                                                 $ {{ number_format($msi12Inicial, 2, '.', ',') }}
                                             </span>
-                                            <span id="price-msi-quota-label" class="text-[11px] font-bold text-zinc-700">/ mes (12 MSI)</span>
+                                            <span id="price-msi-quota-label" class="text-[11px] font-bold text-zinc-600">/ mes (12 MSI)</span>
                                         </div>
-                                        <p class="text-[11px] font-semibold text-amber-900 mt-1">
-                                            Total a MSI: <strong id="price-msi-total-display" class="font-bold">$ {{ number_format($precioMsiInicial, 2, '.', ',') }} MXN</strong>
+                                        <p class="text-xs font-medium text-zinc-500 mt-1">
+                                            Total a MSI: <strong id="price-msi-total-display" class="font-bold text-zinc-950">$ {{ number_format($precioMsiInicial, 2, '.', ',') }} MXN</strong>
                                         </p>
                                     </div>
 
                                     {{-- Desplegable / Detalle de plazos 3, 6, 9 y 12 meses seleccionables --}}
-                                    <div class="mt-2.5 pt-2 border-t border-amber-200/60 text-[10px] text-zinc-600">
-                                        <span class="font-bold text-amber-950 block mb-1">Elige a cuántos meses pagar:</span>
+                                    <div class="mt-2.5 pt-2 border-t border-zinc-200/60 text-[10px] text-zinc-600">
+                                        <span class="font-bold text-zinc-950 block mb-1">Elige a cuántos meses pagar:</span>
                                         <div class="grid grid-cols-4 gap-1 text-center font-sans font-bold">
-                                            <div id="btn-msi-det-3" onclick="seleccionarMesesMsiDetalle(3, event)" class="cursor-pointer bg-white/90 border border-amber-200/80 rounded-lg py-1 px-0.5 hover:border-amber-400 transition-all">
+                                            <div id="btn-msi-det-3" onclick="seleccionarMesesMsiDetalle(3, event)" class="cursor-pointer bg-white border border-zinc-200 hover:border-zinc-400 rounded-lg py-1 px-0.5 transition-all">
                                                 <span class="block text-[8.5px] text-zinc-500 uppercase font-sans">3 Meses</span>
-                                                <span id="price-msi-3-display" class="text-[10px] text-zinc-800 font-sans font-black block">$ {{ number_format($msi3Inicial, 2, '.', ',') }}</span>
+                                                <span id="price-msi-3-display" class="text-[10px] text-zinc-900 font-sans font-bold block">$ {{ number_format($msi3Inicial, 2, '.', ',') }}</span>
                                             </div>
-                                            <div id="btn-msi-det-6" onclick="seleccionarMesesMsiDetalle(6, event)" class="cursor-pointer bg-white/90 border border-amber-200/80 rounded-lg py-1 px-0.5 hover:border-amber-400 transition-all">
+                                            <div id="btn-msi-det-6" onclick="seleccionarMesesMsiDetalle(6, event)" class="cursor-pointer bg-white border border-zinc-200 hover:border-zinc-400 rounded-lg py-1 px-0.5 transition-all">
                                                 <span class="block text-[8.5px] text-zinc-500 uppercase font-sans">6 Meses</span>
-                                                <span id="price-msi-6-display" class="text-[10px] text-zinc-800 font-sans font-black block">$ {{ number_format($msi6Inicial, 2, '.', ',') }}</span>
+                                                <span id="price-msi-6-display" class="text-[10px] text-zinc-900 font-sans font-bold block">$ {{ number_format($msi6Inicial, 2, '.', ',') }}</span>
                                             </div>
-                                            <div id="btn-msi-det-9" onclick="seleccionarMesesMsiDetalle(9, event)" class="cursor-pointer bg-white/90 border border-amber-200/80 rounded-lg py-1 px-0.5 hover:border-amber-400 transition-all">
+                                            <div id="btn-msi-det-9" onclick="seleccionarMesesMsiDetalle(9, event)" class="cursor-pointer bg-white border border-zinc-200 hover:border-zinc-400 rounded-lg py-1 px-0.5 transition-all">
                                                 <span class="block text-[8.5px] text-zinc-500 uppercase font-sans">9 Meses</span>
-                                                <span id="price-msi-9-display" class="text-[10px] text-zinc-800 font-sans font-black block">$ {{ number_format($msi9Inicial, 2, '.', ',') }}</span>
+                                                <span id="price-msi-9-display" class="text-[10px] text-zinc-900 font-sans font-bold block">$ {{ number_format($msi9Inicial, 2, '.', ',') }}</span>
                                             </div>
-                                            <div id="btn-msi-det-12" onclick="seleccionarMesesMsiDetalle(12, event)" class="cursor-pointer bg-amber-100/90 border-2 border-amber-600 rounded-lg py-1 px-0.5 shadow-2xs transition-all">
-                                                <span class="block text-[8.5px] text-amber-950 font-black uppercase font-sans">12 Meses</span>
-                                                <span id="price-msi-12-sub-display" class="text-[10px] text-amber-950 font-black font-sans block">$ {{ number_format($msi12Inicial, 2, '.', ',') }}</span>
+                                            <div id="btn-msi-det-12" onclick="seleccionarMesesMsiDetalle(12, event)" class="cursor-pointer bg-zinc-950 border-2 border-zinc-950 rounded-lg py-1 px-0.5 shadow-xs transition-all text-white">
+                                                <span class="block text-[8.5px] text-zinc-300 font-bold uppercase font-sans">12 Meses</span>
+                                                <span id="price-msi-12-sub-display" class="text-[10px] text-white font-bold font-sans block">$ {{ number_format($msi12Inicial, 2, '.', ',') }}</span>
                                             </div>
                                         </div>
                                     </div>
@@ -282,13 +283,13 @@
                         {{-- Formato Tradicional de Precio (Fuera de Campaña) --}}
                         <div class="mt-6" id="price-container" data-descuento-pct="{{ $descPctSub }}">
                             <div class="flex items-center space-x-3 {{ $tieneDescSub ? '' : 'hidden' }}" id="price-discount-wrapper">
-                                <span id="price-discounted-display" class="text-2xl font-bold text-emerald-700 font-sans">$ {{ number_format($precioDescInicialSub, 2, '.', ',') }} MXN</span>
+                                <span id="price-discounted-display" class="text-2xl font-bold text-zinc-950 font-sans">$ {{ number_format($precioDescInicialSub, 2, '.', ',') }} MXN</span>
                                 <span id="price-original-display" class="text-base text-zinc-400 line-through font-sans">$ {{ number_format($precioInicialSub, 2, '.', ',') }}</span>
-                                <span id="price-badge-display" class="bg-rose-600 text-white text-xs font-bold px-2.5 py-1 rounded">-{{ (int)$descPctSub }}%</span>
+                                <span id="price-badge-display" class="text-[10px] font-semibold text-zinc-800 bg-zinc-100 border border-zinc-200/80 px-2 py-0.5 rounded-full">-{{ (int)$descPctSub }}%</span>
                             </div>
                             <span id="price-main-display" class="text-2xl font-bold text-zinc-950 font-sans {{ $tieneDescSub ? 'hidden' : '' }}">$ {{ number_format($precioInicialSub, 2, '.', ',') }} MXN</span>
-                            <p class="text-xs text-emerald-600 font-semibold mt-1 {{ $tieneDescSub ? '' : 'hidden' }}" id="price-savings-text">
-                                ¡Ahorras ${{ number_format($precioInicialSub - $precioDescInicialSub, 2, '.', ',') }} MXN!
+                            <p class="text-xs text-zinc-500 font-medium mt-1 {{ $tieneDescSub ? '' : 'hidden' }}" id="price-savings-text">
+                                Ahorras <strong class="text-zinc-900 font-bold">${{ number_format($precioInicialSub - $precioDescInicialSub, 2, '.', ',') }} MXN</strong>
                             </p>
                             <p class="text-xs text-zinc-400 pt-1">IVA incluido. Envío seguro garantizado y entrega coordinada con tu agente de ventas.</p>
                         </div>
@@ -312,9 +313,9 @@
 
                         <div class="grid grid-cols-3 gap-2.5">
                             <!-- Vista Lateral -->
-                            <div class="bg-zinc-50 border border-zinc-200 rounded-xl p-2 text-center flex flex-col items-center justify-between group transition-all hover:border-amber-700 hover:shadow-sm">
-                                <span class="text-[10px] font-extrabold text-zinc-600 uppercase tracking-wider block mb-1">Vista Lateral</span>
-                                <div class="relative h-16 sm:h-20 w-full rounded-lg overflow-hidden bg-white border border-zinc-150 flex items-center justify-center p-1 cursor-pointer" 
+                            <div class="bg-white border border-zinc-200/90 rounded-xl p-2 text-center flex flex-col items-center justify-between group transition-all hover:border-zinc-400 hover:shadow-xs">
+                                <span class="text-[10px] font-bold text-zinc-600 uppercase tracking-wider block mb-1">Vista Lateral</span>
+                                <div class="relative h-16 sm:h-20 w-full rounded-lg overflow-hidden bg-zinc-50 border border-zinc-200/70 flex items-center justify-center p-1 cursor-pointer" 
                                      @if($producto->imagen_dimension_lateral_url) onclick="openDimensionModal('{{ $producto->imagen_dimension_lateral_url }}', 'Vista Lateral - Dimensiones')" @endif>
                                     @if($producto->imagen_dimension_lateral_url)
                                         <img src="{{ $producto->imagen_dimension_lateral_url }}" alt="Vista Lateral" class="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-300">
@@ -333,9 +334,9 @@
                             </div>
 
                             <!-- Vista Frontal -->
-                            <div class="bg-zinc-50 border border-zinc-200 rounded-xl p-2 text-center flex flex-col items-center justify-between group transition-all hover:border-amber-700 hover:shadow-sm">
-                                <span class="text-[10px] font-extrabold text-zinc-600 uppercase tracking-wider block mb-1">Vista Frontal</span>
-                                <div class="relative h-16 sm:h-20 w-full rounded-lg overflow-hidden bg-white border border-zinc-150 flex items-center justify-center p-1 cursor-pointer" 
+                            <div class="bg-white border border-zinc-200/90 rounded-xl p-2 text-center flex flex-col items-center justify-between group transition-all hover:border-zinc-400 hover:shadow-xs">
+                                <span class="text-[10px] font-bold text-zinc-600 uppercase tracking-wider block mb-1">Vista Frontal</span>
+                                <div class="relative h-16 sm:h-20 w-full rounded-lg overflow-hidden bg-zinc-50 border border-zinc-200/70 flex items-center justify-center p-1 cursor-pointer" 
                                      @if($producto->imagen_dimension_frontal_url) onclick="openDimensionModal('{{ $producto->imagen_dimension_frontal_url }}', 'Vista Frontal - Dimensiones')" @endif>
                                     @if($producto->imagen_dimension_frontal_url)
                                         <img src="{{ $producto->imagen_dimension_frontal_url }}" alt="Vista Frontal" class="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-300">
@@ -354,9 +355,9 @@
                             </div>
 
                             <!-- Vista Superior -->
-                            <div class="bg-zinc-50 border border-zinc-200 rounded-xl p-2 text-center flex flex-col items-center justify-between group transition-all hover:border-amber-700 hover:shadow-sm">
-                                <span class="text-[10px] font-extrabold text-zinc-600 uppercase tracking-wider block mb-1">Vista Superior</span>
-                                <div class="relative h-16 sm:h-20 w-full rounded-lg overflow-hidden bg-white border border-zinc-150 flex items-center justify-center p-1 cursor-pointer" 
+                            <div class="bg-white border border-zinc-200/90 rounded-xl p-2 text-center flex flex-col items-center justify-between group transition-all hover:border-zinc-400 hover:shadow-xs">
+                                <span class="text-[10px] font-bold text-zinc-600 uppercase tracking-wider block mb-1">Vista Superior</span>
+                                <div class="relative h-16 sm:h-20 w-full rounded-lg overflow-hidden bg-zinc-50 border border-zinc-200/70 flex items-center justify-center p-1 cursor-pointer" 
                                      @if($producto->imagen_dimension_superior_url) onclick="openDimensionModal('{{ $producto->imagen_dimension_superior_url }}', 'Vista Superior - Dimensiones')" @endif>
                                     @if($producto->imagen_dimension_superior_url)
                                         <img src="{{ $producto->imagen_dimension_superior_url }}" alt="Vista Superior" class="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-300">
@@ -378,12 +379,12 @@
 
                     <!-- Stock Status Badge -->
                     <div class="mt-6 flex items-center space-x-2" id="stock-badge-container">
-                        <span id="stock-badge-available" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium {{ $inicialUltimaPieza ? 'bg-orange-50 text-orange-800 border border-orange-200 font-semibold' : 'bg-emerald-50 text-emerald-800 border border-emerald-200' }} {{ $inicialAgotado || $producto->stock <= 0 ? 'hidden' : '' }}">
-                            <span class="h-1.5 w-1.5 rounded-full {{ $inicialUltimaPieza ? 'bg-orange-600 mr-1.5 animate-ping' : 'bg-emerald-600 mr-1.5' }}"></span>
+                        <span id="stock-badge-available" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium {{ $inicialUltimaPieza ? 'bg-zinc-900 text-white border border-zinc-900 font-semibold' : 'bg-zinc-100 text-zinc-800 border border-zinc-200/80' }} {{ $inicialAgotado || $producto->stock <= 0 ? 'hidden' : '' }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ $inicialUltimaPieza ? 'bg-white mr-1.5 animate-ping' : 'bg-zinc-900 mr-1.5' }}"></span>
                             {{ $inicialUltimaPieza ? 'Última Pieza en stock' : 'En stock' }}
                         </span>
-                        <span id="stock-badge-soldout" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-50 text-rose-800 border border-rose-200 {{ $inicialAgotado || $producto->stock <= 0 ? '' : 'hidden' }}">
-                            <span class="h-1.5 w-1.5 rounded-full bg-rose-600 mr-1.5"></span>
+                        <span id="stock-badge-soldout" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-zinc-100 text-zinc-500 border border-zinc-200 {{ $inicialAgotado || $producto->stock <= 0 ? '' : 'hidden' }}">
+                            <span class="h-1.5 w-1.5 rounded-full bg-zinc-400 mr-1.5"></span>
                             Agotado
                         </span>
                     </div>
@@ -405,19 +406,19 @@
                         <input type="hidden" name="tipo_pago" id="input-tipo-pago-detalle" value="contado">
                         <input type="hidden" name="meses_msi" id="input-meses-msi-detalle" value="12">
                         <!-- Quantity -->
-                        <div class="flex items-center border border-zinc-300 rounded-xl overflow-hidden h-12 bg-white flex-shrink-0">
-                            <button type="button" onclick="const qty = document.getElementById('cantidad'); if(qty.value > 1) qty.value = parseInt(qty.value)-1;" class="qty-control-btn px-3 sm:px-4 py-2 hover:bg-zinc-100 text-zinc-600 font-bold transition-colors text-base" {{ $inicialAgotado || $producto->stock <= 0 ? 'disabled' : '' }}>-</button>
-                            <input type="number" name="cantidad" id="cantidad" value="1" min="1" max="{{ $producto->stock }}" class="w-10 sm:w-12 text-center text-sm font-semibold border-none focus:outline-none focus:ring-0" readonly {{ $inicialAgotado || $producto->stock <= 0 ? 'disabled' : '' }}>
-                            <button type="button" onclick="const qty = document.getElementById('cantidad'); if(qty.value < {{ $producto->stock }}) qty.value = parseInt(qty.value)+1;" class="qty-control-btn px-3 sm:px-4 py-2 hover:bg-zinc-100 text-zinc-600 font-bold transition-colors text-base" {{ $inicialAgotado || $producto->stock <= 0 ? 'disabled' : '' }}>+</button>
+                        <div class="flex items-center border border-zinc-200 rounded-xl overflow-hidden h-12 bg-white flex-shrink-0">
+                            <button type="button" onclick="const qty = document.getElementById('cantidad'); if(qty.value > 1) qty.value = parseInt(qty.value)-1;" class="qty-control-btn px-3 sm:px-4 py-2 hover:bg-zinc-50 text-zinc-700 font-bold transition-colors text-base" {{ $inicialAgotado || $producto->stock <= 0 ? 'disabled' : '' }}>-</button>
+                            <input type="number" name="cantidad" id="cantidad" value="1" min="1" max="{{ $producto->stock }}" class="w-10 sm:w-12 text-center text-sm font-semibold border-none focus:outline-none focus:ring-0 text-zinc-950" readonly {{ $inicialAgotado || $producto->stock <= 0 ? 'disabled' : '' }}>
+                            <button type="button" onclick="const qty = document.getElementById('cantidad'); if(qty.value < {{ $producto->stock }}) qty.value = parseInt(qty.value)+1;" class="qty-control-btn px-3 sm:px-4 py-2 hover:bg-zinc-50 text-zinc-700 font-bold transition-colors text-base" {{ $inicialAgotado || $producto->stock <= 0 ? 'disabled' : '' }}>+</button>
                         </div>
 
                         <!-- Submit Button (Bloqueado visualmente si está agotado) -->
                         <button type="submit" 
                                 id="btn-add-to-cart-submit" 
                                 {{ $inicialAgotado || $producto->stock <= 0 ? 'disabled' : '' }} 
-                                class="flex-grow {{ $inicialAgotado || $producto->stock <= 0 ? 'bg-zinc-300 text-zinc-500 cursor-not-allowed hover:bg-zinc-300 pointer-events-none' : 'bg-amber-800 hover:bg-amber-700 text-white shadow' }} text-xs sm:text-sm font-bold uppercase tracking-wider h-12 px-4 sm:px-8 rounded-xl transition-colors flex items-center justify-center space-x-2">
+                                class="flex-grow {{ $inicialAgotado || $producto->stock <= 0 ? 'bg-zinc-200 text-zinc-400 cursor-not-allowed pointer-events-none' : 'bg-zinc-950 hover:bg-black text-white shadow-xs' }} text-xs sm:text-sm font-bold uppercase tracking-wider h-12 px-4 sm:px-8 rounded-xl transition-all flex items-center justify-center space-x-2">
                             @if($inicialAgotado || $producto->stock <= 0)
-                                <svg class="w-4 h-4 text-zinc-500 hidden sm:inline" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <svg class="w-4 h-4 text-zinc-400 hidden sm:inline" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
                                 </svg>
                                 <span>Agotado</span>
@@ -434,7 +435,7 @@
                     <div class="md:hidden fixed bottom-14 left-0 right-0 z-[70] bg-white/95 backdrop-blur-md border-t border-zinc-200 p-3 shadow-2xl flex items-center justify-between gap-3">
                         <div class="flex flex-col min-w-0">
                             <span class="text-[11px] font-bold text-zinc-900 truncate">{{ $producto->nombre }}</span>
-                            <span class="text-xs font-bold text-emerald-700 font-sans">
+                            <span class="text-xs font-bold text-zinc-950 font-sans">
                                 $ {{ number_format($producto->precio_descuento ?? $producto->precio, 2, '.', ',') }} MXN
                             </span>
                         </div>
@@ -447,7 +448,12 @@
                             <button type="submit" 
                                     id="btn-add-to-cart-mobile-submit" 
                                     {{ $inicialAgotado || $producto->stock <= 0 ? 'disabled' : '' }} 
-                                    class="{{ $inicialAgotado || $producto->stock <= 0 ? 'bg-zinc-300 text-zinc-500 cursor-not-allowed hover:bg-zinc-300 pointer-events-none' : 'bg-amber-800 hover:bg-amber-700 text-white shadow' }} text-xs font-bold px-4 py-2.5 rounded-xl uppercase tracking-wider whitespace-nowrap">
+                                    class="{{ $inicialAgotado || $producto->stock <= 0 ? 'bg-zinc-200 text-zinc-400 cursor-not-allowed pointer-events-none' : 'bg-zinc-950 hover:bg-black text-white shadow-xs' }} text-xs font-bold px-4 py-2.5 rounded-xl uppercase tracking-wider whitespace-nowrap">
+                                <span>{{ $inicialAgotado || $producto->stock <= 0 ? '🚫 Agotado' : '🛒 Añadir' }}</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
                                 <span>{{ $inicialAgotado || $producto->stock <= 0 ? '🚫 Agotado' : '🛒 Añadir' }}</span>
                             </button>
                         </form>
@@ -490,7 +496,7 @@
                                     </div>
                                 @elseif($relUltimaPieza)
                                     <div class="absolute top-2.5 left-2.5 z-10">
-                                        <span class="bg-amber-950/80 backdrop-blur-xs text-amber-100 text-[9px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded shadow-xs">
+                                        <span class="bg-zinc-900/85 backdrop-blur-xs text-white text-[9px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded shadow-xs">
                                             Última Pieza
                                         </span>
                                     </div>
@@ -501,24 +507,24 @@
                                 <div>
                                     <span class="text-[10px] sm:text-[11px] font-semibold text-zinc-500 uppercase tracking-widest block mb-1">{{ $rel->categoria }}</span>
                                     <h3 class="text-sm sm:text-[15px] font-medium text-zinc-900 leading-snug line-clamp-2 min-h-[2.5rem]">
-                                        <a href="{{ route('productos.detalle', $rel->id) }}" class="hover:text-amber-850 transition-colors">
+                                        <a href="{{ route('productos.detalle', $rel->id) }}" class="hover:text-zinc-950 transition-colors">
                                             {{ $rel->nombre }}
                                         </a>
                                     </h3>
 
-                                    <!-- Precios estilo Williams-Sonoma: Rojo elegante + precio tachado en gris -->
+                                    <!-- Precios elegantes -->
                                     <div class="mt-2.5">
                                         @if($relTieneDescuento)
                                             <div class="flex items-baseline flex-wrap gap-x-2">
-                                                <span class="text-base font-bold text-red-700 font-sans tracking-tight">
+                                                <span class="text-base font-bold text-zinc-950 font-sans tracking-tight">
                                                     $ {{ number_format($relPrecioVenta, 2, '.', ',') }}
                                                 </span>
                                                 <span class="text-xs text-zinc-400 line-through font-normal font-sans">
                                                     $ {{ number_format($rel->precio, 2, '.', ',') }}
                                                 </span>
                                                 @if($relPctDescuento > 0)
-                                                    <span class="text-xs font-semibold text-red-700 font-sans">
-                                                        (-{{ $relPctDescuento }}%)
+                                                    <span class="text-[10px] font-semibold text-zinc-800 bg-zinc-100 border border-zinc-200/80 px-1.5 py-0.5 rounded">
+                                                        -{{ $relPctDescuento }}%
                                                     </span>
                                                 @endif
                                             </div>
@@ -529,7 +535,7 @@
                                             @endif
                                         @else
                                             <div class="flex items-baseline">
-                                                <span class="text-base font-bold text-zinc-900 font-sans tracking-tight">
+                                                <span class="text-base font-bold text-zinc-950 font-sans tracking-tight">
                                                     $ {{ number_format($rel->precio, 2, '.', ',') }}
                                                 </span>
                                             </div>
@@ -538,7 +544,7 @@
                                 </div>
 
                                 <div class="mt-4 pt-3 border-t border-zinc-100 flex items-center justify-between">
-                                    <a href="{{ route('productos.detalle', $rel->id) }}" class="text-xs font-semibold text-zinc-600 hover:text-amber-850 transition-colors inline-flex items-center gap-1">
+                                    <a href="{{ route('productos.detalle', $rel->id) }}" class="text-xs font-semibold text-zinc-600 hover:text-zinc-950 transition-colors inline-flex items-center gap-1">
                                         <span>Ver detalle</span>
                                         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
@@ -588,11 +594,9 @@
             }
             if (btn) {
                 document.querySelectorAll('.photo-thumb-btn').forEach(b => {
-                    b.classList.remove('border-amber-800', 'border-[#5C4033]', 'ring-2', 'ring-amber-800/30', 'ring-[#88674B]/30');
-                    b.classList.add('border-zinc-200');
+                    b.className = 'photo-thumb-btn border border-zinc-200 hover:border-zinc-400 rounded-xl p-1.5 w-16 h-16 bg-white flex items-center justify-center shadow-xs overflow-hidden focus:outline-none transition-all cursor-pointer hover:scale-105';
                 });
-                btn.classList.remove('border-zinc-200');
-                btn.classList.add('border-[#5C4033]', 'ring-2', 'ring-[#88674B]/30');
+                btn.className = 'photo-thumb-btn border-2 border-zinc-950 rounded-xl p-1.5 w-16 h-16 bg-white flex items-center justify-center shadow-xs overflow-hidden focus:outline-none transition-all cursor-pointer hover:scale-105';
             }
         }
 
@@ -684,6 +688,7 @@
             if (precioRaw > 0) {
                 const pctContado = parseFloat(btn.dataset.pctContado || 40);
                 const pctMsi = parseFloat(btn.dataset.pctMsi || 30);
+                const descPct = parseFloat(btn.dataset.descuentoPct || 0);
 
                 const formatMoney = (amount) => {
                     return amount.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -771,7 +776,7 @@
                     }
                 }
 
-                const mobilePriceSpan = document.querySelector('#form-add-to-cart-mobile')?.previousElementSibling?.querySelector('.text-emerald-700');
+                const mobilePriceSpan = document.querySelector('#form-add-to-cart-mobile')?.previousElementSibling?.querySelector('.text-zinc-950');
                 if (mobilePriceSpan) {
                     mobilePriceSpan.textContent = `$ ${formatMoney(priceContadoEl ? precioContado : precioDescTradicional)} MXN`;
                 }
@@ -779,12 +784,10 @@
 
             // Actualizar apariencia visual de botones de subartículos
             document.querySelectorAll('.subarticulo-btn').forEach(b => {
-                b.classList.remove('border-amber-800', 'bg-amber-50/80', 'border-[#5C4033]', 'bg-[#F5EBE0]', 'ring-2', 'ring-amber-800/30', 'ring-[#88674B]/30');
-                b.classList.add('border-zinc-200', 'bg-white');
+                b.className = 'subarticulo-btn relative flex flex-col items-center p-2 sm:p-2.5 rounded-xl border border-zinc-200/90 bg-white transition-all cursor-pointer hover:border-zinc-400 group';
             });
 
-            btn.classList.remove('border-zinc-200', 'bg-white');
-            btn.classList.add('border-[#5C4033]', 'bg-[#F5EBE0]', 'ring-2', 'ring-[#88674B]/30');
+            btn.className = 'subarticulo-btn relative flex flex-col items-center p-2 sm:p-2.5 rounded-xl border-2 border-zinc-950 bg-zinc-50 shadow-xs ring-1 ring-zinc-950/20 transition-all cursor-pointer group';
 
             // Estado visual Agotado y Última Pieza (Mutuamente Excluyentes)
             const productoGeneralAgotado = {{ $producto->agotado ? 'true' : 'false' }};
@@ -823,11 +826,11 @@
                     badgeAvail.classList.remove('hidden');
                     badgeSold.classList.add('hidden');
                     if (isUltimaPieza) {
-                        badgeAvail.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-orange-50 text-orange-800 border border-orange-200';
-                        badgeAvail.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-orange-600 mr-1.5 animate-ping"></span>Última Pieza en stock';
+                        badgeAvail.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-zinc-900 text-white border border-zinc-900';
+                        badgeAvail.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-white mr-1.5 animate-ping"></span>Última Pieza en stock';
                     } else {
-                        badgeAvail.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
-                        badgeAvail.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-emerald-600 mr-1.5"></span>En stock';
+                        badgeAvail.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-zinc-100 text-zinc-800 border border-zinc-200/80';
+                        badgeAvail.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-zinc-900 mr-1.5"></span>En stock';
                     }
                 }
             }
@@ -840,16 +843,16 @@
             if (btnSubmit) {
                 if (isAgotado) {
                     btnSubmit.disabled = true;
-                    btnSubmit.className = 'flex-grow bg-zinc-300 text-zinc-500 cursor-not-allowed hover:bg-zinc-300 pointer-events-none text-xs sm:text-sm font-bold uppercase tracking-wider h-12 px-4 sm:px-8 rounded-xl transition-colors flex items-center justify-center space-x-2';
+                    btnSubmit.className = 'flex-grow bg-zinc-200 text-zinc-400 cursor-not-allowed pointer-events-none text-xs sm:text-sm font-bold uppercase tracking-wider h-12 px-4 sm:px-8 rounded-xl transition-colors flex items-center justify-center space-x-2';
                     btnSubmit.innerHTML = `
-                        <svg class="w-4 h-4 text-zinc-500 hidden sm:inline" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg class="w-4 h-4 text-zinc-400 hidden sm:inline" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
                         </svg>
                         <span>Agotado</span>
                     `;
                 } else {
                     btnSubmit.disabled = false;
-                    btnSubmit.className = 'flex-grow bg-amber-800 hover:bg-amber-700 text-white shadow text-xs sm:text-sm font-bold uppercase tracking-wider h-12 px-4 sm:px-8 rounded-xl transition-colors flex items-center justify-center space-x-2';
+                    btnSubmit.className = 'flex-grow bg-zinc-950 hover:bg-black text-white shadow-xs text-xs sm:text-sm font-bold uppercase tracking-wider h-12 px-4 sm:px-8 rounded-xl transition-all flex items-center justify-center space-x-2';
                     btnSubmit.innerHTML = `
                         <svg class="w-4 h-4 text-white hidden sm:inline" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
@@ -864,11 +867,11 @@
             if (btnSubmitMobile) {
                 if (isAgotado) {
                     btnSubmitMobile.disabled = true;
-                    btnSubmitMobile.className = 'bg-zinc-300 text-zinc-500 cursor-not-allowed hover:bg-zinc-300 pointer-events-none text-xs font-bold px-4 py-2.5 rounded-xl uppercase tracking-wider whitespace-nowrap';
+                    btnSubmitMobile.className = 'bg-zinc-200 text-zinc-400 cursor-not-allowed pointer-events-none text-xs font-bold px-4 py-2.5 rounded-xl uppercase tracking-wider whitespace-nowrap';
                     btnSubmitMobile.innerHTML = '<span>🚫 Agotado</span>';
                 } else {
                     btnSubmitMobile.disabled = false;
-                    btnSubmitMobile.className = 'bg-amber-800 hover:bg-amber-700 text-white shadow text-xs font-bold px-4 py-2.5 rounded-xl uppercase tracking-wider whitespace-nowrap';
+                    btnSubmitMobile.className = 'bg-zinc-950 hover:bg-black text-white shadow-xs text-xs font-bold px-4 py-2.5 rounded-xl uppercase tracking-wider whitespace-nowrap';
                     btnSubmitMobile.innerHTML = '<span>🛒 Añadir</span>';
                 }
             }
@@ -918,12 +921,10 @@
 
             // Actualizar apariencia visual de botones de acabado
             document.querySelectorAll('.color-swatch-btn').forEach(b => {
-                b.classList.remove('border-amber-800', 'bg-amber-50/80', 'border-[#5C4033]', 'bg-[#F5EBE0]', 'ring-2', 'ring-amber-800/30', 'ring-[#88674B]/30');
-                b.classList.add('border-zinc-200', 'bg-white');
+                b.className = 'color-swatch-btn relative flex flex-col items-center p-2 rounded-xl border border-zinc-200 bg-white transition-all cursor-pointer hover:border-zinc-400';
             });
 
-            btn.classList.remove('border-zinc-200', 'bg-white');
-            btn.classList.add('border-[#5C4033]', 'bg-[#F5EBE0]', 'ring-2', 'ring-[#88674B]/30');
+            btn.className = 'color-swatch-btn relative flex flex-col items-center p-2 rounded-xl border-2 border-zinc-950 bg-zinc-50 shadow-xs ring-1 ring-zinc-950/20 transition-all cursor-pointer';
         }
 
         // Retrocompatibilidad
@@ -949,15 +950,15 @@
                 const btn = document.getElementById('btn-msi-det-' + m);
                 if (btn) {
                     if (m === meses) {
-                        btn.className = 'cursor-pointer bg-amber-100/90 border-2 border-amber-600 rounded-lg py-1 px-0.5 shadow-2xs transition-all';
+                        btn.className = 'cursor-pointer bg-zinc-950 border-2 border-zinc-950 rounded-lg py-1 px-0.5 shadow-xs transition-all text-white';
                         const spans = btn.querySelectorAll('span');
-                        if (spans[0]) spans[0].className = 'block text-[8.5px] text-amber-950 font-black uppercase font-sans';
-                        if (spans[1]) spans[1].className = 'text-[10px] text-amber-950 font-black font-sans block';
+                        if (spans[0]) spans[0].className = 'block text-[8.5px] text-zinc-300 font-bold uppercase font-sans';
+                        if (spans[1]) spans[1].className = 'text-[10px] text-white font-bold font-sans block';
                     } else {
-                        btn.className = 'cursor-pointer bg-white/90 border border-amber-200/80 rounded-lg py-1 px-0.5 hover:border-amber-400 transition-all';
+                        btn.className = 'cursor-pointer bg-white border border-zinc-200 hover:border-zinc-400 rounded-lg py-1 px-0.5 transition-all text-zinc-900';
                         const spans = btn.querySelectorAll('span');
                         if (spans[0]) spans[0].className = 'block text-[8.5px] text-zinc-500 uppercase font-sans';
-                        if (spans[1]) spans[1].className = 'text-[10px] text-zinc-800 font-sans font-black block';
+                        if (spans[1]) spans[1].className = 'text-[10px] text-zinc-900 font-sans font-bold block';
                     }
                 }
             });
@@ -992,19 +993,19 @@
 
             if (tipo === 'msi') {
                 if (cardMsi) {
-                    cardMsi.className = 'relative bg-amber-50/90 border-2 border-amber-600 rounded-2xl p-4 shadow-md transition-all cursor-pointer flex flex-col justify-between ring-2 ring-amber-500/20';
+                    cardMsi.className = 'relative bg-zinc-50/70 border-2 border-zinc-950 rounded-2xl p-4 shadow-xs transition-all cursor-pointer flex flex-col justify-between ring-1 ring-zinc-950/10';
                 }
                 if (cardContado) {
-                    cardContado.className = 'relative bg-zinc-50/60 border-2 border-zinc-200 rounded-2xl p-4 shadow-2xs transition-all hover:border-emerald-400 cursor-pointer flex flex-col justify-between opacity-80';
+                    cardContado.className = 'relative bg-white border border-zinc-200 rounded-2xl p-4 shadow-2xs transition-all hover:border-zinc-400 cursor-pointer flex flex-col justify-between';
                 }
                 if (badgeMsi) badgeMsi.classList.remove('hidden');
                 if (badgeContado) badgeContado.classList.add('hidden');
             } else {
                 if (cardContado) {
-                    cardContado.className = 'relative bg-emerald-50/90 border-2 border-emerald-600 rounded-2xl p-4 shadow-md transition-all cursor-pointer flex flex-col justify-between ring-2 ring-emerald-500/20';
+                    cardContado.className = 'relative bg-zinc-50/70 border-2 border-zinc-950 rounded-2xl p-4 shadow-xs transition-all cursor-pointer flex flex-col justify-between ring-1 ring-zinc-950/10';
                 }
                 if (cardMsi) {
-                    cardMsi.className = 'relative bg-zinc-50/60 border-2 border-zinc-200 rounded-2xl p-4 shadow-2xs transition-all hover:border-amber-400 cursor-pointer flex flex-col justify-between opacity-80';
+                    cardMsi.className = 'relative bg-white border border-zinc-200 rounded-2xl p-4 shadow-2xs transition-all hover:border-zinc-400 cursor-pointer flex flex-col justify-between';
                 }
                 if (badgeContado) badgeContado.classList.remove('hidden');
                 if (badgeMsi) badgeMsi.classList.add('hidden');
