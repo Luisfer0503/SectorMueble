@@ -16,7 +16,7 @@ class CatalogoMenuService
     public static array $oficialesMap = [
         'Salas'            => ['Salas', 'Salón', 'Salon', 'Muebles Auxiliares', 'Auxiliares'],
         'Dormitorio'       => ['Dormitorio', 'Dormitorios', 'Recámaras', 'Recamaras', 'Recámara', 'Recamara'],
-        'Comedor'          => ['Comedor', 'Comedores'],
+        'Comedor'          => ['Comedor', 'Comedores', 'Sillas y Bancos', 'Sillas', 'Bancos', 'Silla', 'Banco'],
         'Sillas y Bancos'  => ['Sillas y Bancos', 'Sillas', 'Bancos', 'Silla', 'Banco'],
         'Oficina'          => ['Oficina', 'Oficinas'],
         'Exterior'         => ['Exterior', 'Exteriores', 'Jardín', 'Jardin'],
@@ -71,10 +71,10 @@ class CatalogoMenuService
                 'nombre_plural' => 'Salas',
                 'categoria'     => 'Salas',
                 'subcategorias' => [
-                    ['nombre' => 'Sofás y salas modulares', 'categoria' => 'Salas', 'buscar' => 'Sofá'],
-                    ['nombre' => 'Mesas de centro y laterales', 'categoria' => 'Salas', 'buscar' => 'Mesa'],
-                    ['nombre' => 'Sillones', 'categoria' => 'Salas', 'buscar' => 'Sillón'],
-                    ['nombre' => 'Credenzas', 'categoria' => 'Salas', 'buscar' => 'Credenza'],
+                    ['nombre' => 'Sofás y modulares', 'slug' => 'sofas', 'categoria' => 'Salas', 'buscar' => 'sofa'],
+                    ['nombre' => 'Sillones', 'slug' => 'sillones', 'categoria' => 'Salas', 'buscar' => 'sillon'],
+                    ['nombre' => 'Mesas de centro', 'slug' => 'mesas_centro', 'categoria' => 'Salas', 'buscar' => 'mesa'],
+                    ['nombre' => 'Credenzas', 'slug' => 'credenzas', 'categoria' => 'Salas', 'buscar' => 'credenza'],
                 ]
             ],
             'recamaras' => [
@@ -82,9 +82,9 @@ class CatalogoMenuService
                 'nombre_plural' => 'Recámaras',
                 'categoria'     => 'Dormitorio',
                 'subcategorias' => [
-                    ['nombre' => 'Camas', 'categoria' => 'Dormitorio', 'buscar' => 'Base'],
-                    ['nombre' => 'Burós', 'categoria' => 'Dormitorio', 'buscar' => 'Buró'],
-                    ['nombre' => 'Divanes', 'categoria' => 'Dormitorio', 'buscar' => 'Diván'],
+                    ['nombre' => 'Camas y cabeceras', 'slug' => 'camas', 'categoria' => 'Dormitorio', 'buscar' => 'cama'],
+                    ['nombre' => 'Burós', 'slug' => 'buros', 'categoria' => 'Dormitorio', 'buscar' => 'buro'],
+                    ['nombre' => 'Divanes y sofás cama', 'slug' => 'divanes', 'categoria' => 'Dormitorio', 'buscar' => 'divan'],
                 ]
             ],
             'comedor' => [
@@ -92,8 +92,8 @@ class CatalogoMenuService
                 'nombre_plural' => 'Comedor',
                 'categoria'     => 'Comedor',
                 'subcategorias' => [
-                    ['nombre' => 'Sillas', 'categoria' => 'Sillas y Bancos', 'buscar' => null],
-                    ['nombre' => 'Mesas', 'categoria' => 'Comedor', 'buscar' => 'Mesa'],
+                    ['nombre' => 'Mesas', 'slug' => 'mesas', 'categoria' => 'Comedor', 'buscar' => 'mesas'],
+                    ['nombre' => 'Sillas y Bancos', 'slug' => 'sillas', 'categoria' => 'Comedor', 'buscar' => 'sillas'],
                 ]
             ],
             'ultimas_piezas' => [
@@ -179,6 +179,10 @@ class CatalogoMenuService
      */
     protected static function coincideProducto($prod, string $categoria, ?string $buscar): bool
     {
+        $catNorm = mb_strtolower(trim((string)$prod->categoria));
+        $nomNorm = mb_strtolower(self::quitarAcentos((string)$prod->nombre));
+        $descNorm = mb_strtolower(self::quitarAcentos((string)$prod->descripcion));
+
         // 1. Filtrado por Categoría
         if ($categoria === 'Últimas Piezas') {
             $esUltima = (bool) $prod->ultima_pieza ||
@@ -189,10 +193,28 @@ class CatalogoMenuService
             if (!$esUltima) {
                 return false;
             }
+        } elseif ($categoria === 'Comedor') {
+            $esComedor = in_array($catNorm, ['comedor', 'comedores', 'sillas y bancos', 'sillas', 'bancos', 'silla', 'banco'], true);
+            if (!$esComedor) {
+                return false;
+            }
+
+            if (!empty($buscar)) {
+                $bNorm = mb_strtolower(trim($buscar));
+                $esCatSilla = in_array($catNorm, ['sillas y bancos', 'sillas', 'bancos', 'silla', 'banco'], true);
+                $esTextoSilla = str_contains($nomNorm, 'silla') || str_contains($nomNorm, 'banco') || str_contains($nomNorm, 'taburete') || str_contains($descNorm, 'silla');
+
+                if ($bNorm === 'sillas' || $bNorm === 'silla' || $bNorm === 'sillas y bancos') {
+                    return $esCatSilla || $esTextoSilla;
+                }
+                if ($bNorm === 'mesas' || $bNorm === 'mesa') {
+                    return !$esCatSilla && !$esTextoSilla;
+                }
+            }
+            return true;
         } elseif (!empty($categoria)) {
             $oficiales = self::$oficialesMap[$categoria] ?? [$categoria];
             $validNorm = array_map(fn($v) => mb_strtolower(trim($v)), $oficiales);
-            $catNorm = mb_strtolower(trim((string)$prod->categoria));
 
             if (!in_array($catNorm, $validNorm, true)) {
                 return false;
@@ -202,17 +224,27 @@ class CatalogoMenuService
         // 2. Filtrado por término de búsqueda (subcategoría)
         if (!empty($buscar)) {
             $bNorm = mb_strtolower(self::quitarAcentos(trim($buscar)));
-            $nomNorm = mb_strtolower(self::quitarAcentos((string)$prod->nombre));
-            $descNorm = mb_strtolower(self::quitarAcentos((string)$prod->descripcion));
-            $catProdNorm = mb_strtolower(self::quitarAcentos((string)$prod->categoria));
 
-            $match = (str_contains($nomNorm, $bNorm)) ||
-                     (str_contains($descNorm, $bNorm)) ||
-                     (str_contains($catProdNorm, $bNorm));
-
-            if (!$match) {
-                return false;
+            if ($bNorm === 'sofa') {
+                return str_contains($nomNorm, 'sofa') || str_contains($nomNorm, 'modular') || str_contains($nomNorm, 'loveseat') || str_contains($descNorm, 'sofa');
             }
+            if ($bNorm === 'sillon') {
+                return str_contains($nomNorm, 'sillon') || str_contains($descNorm, 'sillon');
+            }
+            if ($bNorm === 'cama') {
+                return str_contains($nomNorm, 'cama') || str_contains($nomNorm, 'base') || str_contains($nomNorm, 'cabecera') || str_contains($descNorm, 'recamara');
+            }
+            if ($bNorm === 'buro') {
+                return str_contains($nomNorm, 'buro') || str_contains($descNorm, 'buro');
+            }
+            if ($bNorm === 'divan') {
+                return str_contains($nomNorm, 'divan') || str_contains($nomNorm, 'sofa cama') || str_contains($descNorm, 'sofa cama');
+            }
+
+            $catProdNorm = mb_strtolower(self::quitarAcentos((string)$prod->categoria));
+            return (str_contains($nomNorm, $bNorm)) ||
+                   (str_contains($descNorm, $bNorm)) ||
+                   (str_contains($catProdNorm, $bNorm));
         }
 
         return true;

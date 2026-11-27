@@ -54,8 +54,7 @@ class PrincipalController extends Controller
         $oficialesMap = [
             'Salas'            => ['Salas', 'Salón', 'Salon', 'Muebles Auxiliares', 'Auxiliares'],
             'Dormitorio'       => ['Dormitorio', 'Dormitorios', 'Recámaras', 'Recamaras', 'Recámara', 'Recamara'],
-            'Comedor'          => ['Comedor', 'Comedores'],
-            'Sillas y Bancos'  => ['Sillas y Bancos', 'Sillas', 'Bancos', 'Silla', 'Banco'],
+            'Comedor'          => ['Comedor', 'Comedores', 'Sillas y Bancos', 'Sillas', 'Bancos', 'Silla', 'Banco'],
             'Oficina'          => ['Oficina', 'Oficinas'],
             'Exterior'         => ['Exterior', 'Exteriores', 'Jardín', 'Jardin'],
             'Últimas Piezas'   => ['Últimas Piezas', 'Ultimas Piezas', 'Última Pieza', 'Ultima Pieza', 'ultimas-piezas', 'ultimas_piezas', 'ultimas piezas'],
@@ -79,9 +78,18 @@ class PrincipalController extends Controller
             });
         }
 
-        // Filtro por categoría con normalización de alias
+        // Normalización de categoría y subcategoría
         $categoriaReq = $request->input('categoria');
+        $subcategoriaReq = mb_strtolower(trim((string)$request->input('subcategoria', '')));
         $categoriaSeleccionada = 'todas';
+        $subcategoriaSeleccionada = $subcategoriaReq;
+
+        // Compatibilidad hacia atrás con enlaces directos a 'Sillas y Bancos'
+        if ($categoriaReq === 'Sillas y Bancos' || $categoriaReq === 'sillas y bancos' || $categoriaReq === 'Sillas' || $categoriaReq === 'sillas') {
+            $categoriaReq = 'Comedor';
+            $subcategoriaReq = 'sillas';
+            $subcategoriaSeleccionada = 'sillas';
+        }
 
         if (!empty($categoriaReq) && $categoriaReq !== 'todas') {
             $catKey = mb_strtolower(trim($categoriaReq));
@@ -98,6 +106,82 @@ class PrincipalController extends Controller
                           $dq->where('activo', true)->where('ultima_pieza', true);
                       });
                 });
+            } elseif ($categoriaSeleccionada === 'Comedor') {
+                if ($subcategoriaReq === 'sillas' || $subcategoriaReq === 'sillas-y-bancos' || $subcategoriaReq === 'sillas y bancos') {
+                    $consulta->where(function($q) {
+                        $q->whereIn('categoria', ['Sillas y Bancos', 'Sillas', 'Bancos', 'Silla', 'Banco'])
+                          ->orWhere(function($q2) {
+                              $q2->whereIn('categoria', ['Comedor', 'Comedores'])
+                                 ->where(function($q3) {
+                                     $q3->where('nombre', 'like', '%silla%')
+                                        ->orWhere('nombre', 'like', '%banco%')
+                                        ->orWhere('nombre', 'like', '%taburete%')
+                                        ->orWhere('descripcion', 'like', '%silla%');
+                                 });
+                          });
+                    });
+                } elseif ($subcategoriaReq === 'mesas') {
+                    $consulta->whereIn('categoria', ['Comedor', 'Comedores'])
+                             ->where(function($q) {
+                                 $q->where('nombre', 'not like', '%silla%')
+                                   ->where('nombre', 'not like', '%banco%')
+                                   ->where('nombre', 'not like', '%taburete%')
+                                   ->where('descripcion', 'not like', '%silla%');
+                             });
+                } else {
+                    $consulta->whereIn('categoria', ['Comedor', 'Comedores', 'Sillas y Bancos', 'Sillas', 'Bancos', 'Silla', 'Banco']);
+                }
+            } elseif ($categoriaSeleccionada === 'Salas') {
+                $consulta->whereIn('categoria', $oficialesMap['Salas']);
+                if ($subcategoriaReq === 'sofas' || $subcategoriaReq === 'sofas y modulares') {
+                    $consulta->where(function($q) {
+                        $q->where('nombre', 'like', '%sofá%')
+                          ->orWhere('nombre', 'like', '%sofa%')
+                          ->orWhere('nombre', 'like', '%modular%')
+                          ->orWhere('nombre', 'like', '%loveseat%')
+                          ->orWhere('descripcion', 'like', '%sofa%');
+                    });
+                } elseif ($subcategoriaReq === 'sillones') {
+                    $consulta->where(function($q) {
+                        $q->where('nombre', 'like', '%sillón%')
+                          ->orWhere('nombre', 'like', '%sillon%')
+                          ->orWhere('descripcion', 'like', '%sillon%');
+                    });
+                } elseif ($subcategoriaReq === 'mesas_centro') {
+                    $consulta->where(function($q) {
+                        $q->where('nombre', 'like', '%mesa%')
+                          ->orWhere('descripcion', 'like', '%mesa%');
+                    });
+                } elseif ($subcategoriaReq === 'credenzas') {
+                    $consulta->where(function($q) {
+                        $q->where('nombre', 'like', '%credenza%')
+                          ->orWhere('descripcion', 'like', '%credenza%');
+                    });
+                }
+            } elseif ($categoriaSeleccionada === 'Dormitorio') {
+                $consulta->whereIn('categoria', $oficialesMap['Dormitorio']);
+                if ($subcategoriaReq === 'camas') {
+                    $consulta->where(function($q) {
+                        $q->where('nombre', 'like', '%cama%')
+                          ->orWhere('nombre', 'like', '%base%')
+                          ->orWhere('nombre', 'like', '%cabecera%')
+                          ->orWhere('descripcion', 'like', '%recamara%');
+                    });
+                } elseif ($subcategoriaReq === 'buros') {
+                    $consulta->where(function($q) {
+                        $q->where('nombre', 'like', '%buró%')
+                          ->orWhere('nombre', 'like', '%buro%')
+                          ->orWhere('descripcion', 'like', '%buró%')
+                          ->orWhere('descripcion', 'like', '%buro%');
+                    });
+                } elseif ($subcategoriaReq === 'divanes') {
+                    $consulta->where(function($q) {
+                        $q->where('nombre', 'like', '%diván%')
+                          ->orWhere('nombre', 'like', '%divan%')
+                          ->orWhere('nombre', 'like', '%sofá cama%')
+                          ->orWhere('nombre', 'like', '%sofa cama%');
+                    });
+                }
             } elseif (isset($oficialesMap[$categoriaSeleccionada])) {
                 $consulta->whereIn('categoria', $oficialesMap[$categoriaSeleccionada]);
             } else {
@@ -105,47 +189,45 @@ class PrincipalController extends Controller
             }
         }
 
+        // Subconsulta para precio efectivo del producto (obtenido de detalles activos o precio_descuento)
+        $precioSubquery = '(SELECT MIN(COALESCE(pd.precio_descuento, pd.precio)) FROM producto_detalles pd WHERE pd.producto_id = productos.id AND pd.activo = 1)';
+        $precioEfectivoSql = 'COALESCE(productos.precio_descuento, ' . $precioSubquery . ')';
+
         // Filtro por precio mínimo (respeta precio con descuento)
         if ($request->filled('precio_min')) {
             $min = (float) $request->precio_min;
-            $consulta->where(function ($q) use ($min) {
-                $q->where(function ($q2) use ($min) {
-                    $q2->whereNotNull('precio_descuento')
-                       ->where('precio_descuento', '>=', $min);
-                })->orWhere(function ($q2) use ($min) {
-                    $q2->whereNull('precio_descuento')
-                       ->where('precio', '>=', $min);
-                });
-            });
+            $consulta->whereRaw($precioEfectivoSql . ' >= ?', [$min]);
         }
 
         // Filtro por precio máximo (respeta precio con descuento)
         if ($request->filled('precio_max')) {
             $max = (float) $request->precio_max;
-            $consulta->where(function ($q) use ($max) {
-                $q->where(function ($q2) use ($max) {
-                    $q2->whereNotNull('precio_descuento')
-                       ->where('precio_descuento', '<=', $max);
-                })->orWhere(function ($q2) use ($max) {
-                    $q2->whereNull('precio_descuento')
-                       ->where('precio', '<=', $max);
-                });
-            });
+            $consulta->whereRaw($precioEfectivoSql . ' <= ?', [$max]);
         }
 
         // Filtro solo en oferta
         if ($request->filled('oferta') && $request->oferta == '1') {
-            $consulta->where('porcentaje_descuento', '>', 0)
-                     ->whereNotNull('precio_descuento');
+            $consulta->where(function ($q) {
+                $q->where(function ($q2) {
+                    $q2->where('porcentaje_descuento', '>', 0)
+                       ->whereNotNull('precio_descuento');
+                })->orWhereHas('detalles', function ($dq) {
+                    $dq->where('activo', true)
+                       ->where(function ($dq2) {
+                           $dq2->where('porcentaje_descuento', '>', 0)
+                               ->orWhereNotNull('precio_descuento');
+                       });
+                });
+            });
         }
 
         // Ordenación (usa precio efectivo)
         switch ($request->input('ordenar', 'novedad')) {
             case 'precio_asc':
-                $consulta->orderByRaw('COALESCE(precio_descuento, precio) ASC');
+                $consulta->orderByRaw($precioEfectivoSql . ' ASC');
                 break;
             case 'precio_desc':
-                $consulta->orderByRaw('COALESCE(precio_descuento, precio) DESC');
+                $consulta->orderByRaw($precioEfectivoSql . ' DESC');
                 break;
             case 'calificacion_desc':
                 $consulta->orderBy('calificacion', 'desc');
@@ -218,12 +300,14 @@ class PrincipalController extends Controller
 
         $categorias = $categoriasConConteo->keys();
 
+        $menuEstructura = \App\Services\CatalogoMenuService::obtenerMenu();
+
         // Petición AJAX → devolver solo el partial del grid
         if ($request->ajax() || $request->has('_ajax')) {
-            return view('Principal.partials.productos-grid', compact('productos', 'categoriaSeleccionada'));
+            return view('Principal.partials.productos-grid', compact('productos', 'categoriaSeleccionada', 'subcategoriaSeleccionada'));
         }
 
-        return view('Principal.catalogo', compact('productos', 'categorias', 'categoriasConConteo', 'totalTodos', 'categoriaSeleccionada'));
+        return view('Principal.catalogo', compact('productos', 'categorias', 'categoriasConConteo', 'totalTodos', 'categoriaSeleccionada', 'subcategoriaSeleccionada', 'menuEstructura'));
     }
 
     /**

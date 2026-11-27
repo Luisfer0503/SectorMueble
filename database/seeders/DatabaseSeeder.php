@@ -43,6 +43,7 @@ class DatabaseSeeder extends Seeder
             'activo' => true,
         ]);
 
+        $this->call(CatalogoCodigoPostalSeeder::class);
         $this->call(ProductoSeeder::class);
     }
 }

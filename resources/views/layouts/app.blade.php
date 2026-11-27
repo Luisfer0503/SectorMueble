@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('titulo', 'Sector Mueble | E-commerce de Muebles de Diseño')</title>
     <meta name="description" content="Encuentra los mejores muebles de diseño escandinavo, industrial y moderno para tu hogar u oficina en Sector Mueble. Envíos a todo el país.">
 
@@ -305,7 +306,7 @@
                                 </svg>
                             </a>
                             @foreach($menuSalas['subcategorias'] as $sub)
-                            <a href="{{ route('catalogo', array_filter(['categoria' => $sub['categoria'], 'buscar' => $sub['buscar'] ?? null])) }}" class="flex items-center space-x-2 px-3 py-2 text-xs font-semibold rounded-xl hover:bg-[#88674B]/40 hover:text-[#FAF3E0] transition-colors">
+                            <a href="{{ route('catalogo', array_filter(['categoria' => $sub['categoria'], 'subcategoria' => $sub['slug'] ?? null, 'buscar' => $sub['buscar'] ?? null])) }}" class="flex items-center space-x-2 px-3 py-2 text-xs font-semibold rounded-xl hover:bg-[#88674B]/40 hover:text-[#FAF3E0] transition-colors">
                                 <span class="text-[#C49A6C] font-bold">•</span>
                                 <span>{{ $sub['nombre'] }}</span>
                             </a>
@@ -337,7 +338,7 @@
                                 </svg>
                             </a>
                             @foreach($menuRecamaras['subcategorias'] as $sub)
-                            <a href="{{ route('catalogo', array_filter(['categoria' => $sub['categoria'], 'buscar' => $sub['buscar'] ?? null])) }}" class="flex items-center space-x-2 px-3 py-2 text-xs font-semibold rounded-xl hover:bg-[#88674B]/40 hover:text-[#FAF3E0] transition-colors">
+                            <a href="{{ route('catalogo', array_filter(['categoria' => $sub['categoria'], 'subcategoria' => $sub['slug'] ?? null, 'buscar' => $sub['buscar'] ?? null])) }}" class="flex items-center space-x-2 px-3 py-2 text-xs font-semibold rounded-xl hover:bg-[#88674B]/40 hover:text-[#FAF3E0] transition-colors">
                                 <span class="text-[#C49A6C] font-bold">•</span>
                                 <span>{{ $sub['nombre'] }}</span>
                             </a>
@@ -369,7 +370,7 @@
                                 </svg>
                             </a>
                             @foreach($menuComedor['subcategorias'] as $sub)
-                            <a href="{{ route('catalogo', array_filter(['categoria' => $sub['categoria'], 'buscar' => $sub['buscar'] ?? null])) }}" class="flex items-center space-x-2 px-3 py-2 text-xs font-semibold rounded-xl hover:bg-[#88674B]/40 hover:text-[#FAF3E0] transition-colors">
+                            <a href="{{ route('catalogo', array_filter(['categoria' => $sub['categoria'], 'subcategoria' => $sub['slug'] ?? null, 'buscar' => $sub['buscar'] ?? null])) }}" class="flex items-center space-x-2 px-3 py-2 text-xs font-semibold rounded-xl hover:bg-[#88674B]/40 hover:text-[#FAF3E0] transition-colors">
                                 <span class="text-[#C49A6C] font-bold">•</span>
                                 <span>{{ $sub['nombre'] }}</span>
                             </a>
@@ -452,7 +453,7 @@
                             </svg>
                         </a>
                         @foreach($menuSalas['subcategorias'] as $sub)
-                        <a href="{{ route('catalogo', array_filter(['categoria' => $sub['categoria'], 'buscar' => $sub['buscar'] ?? null])) }}" class="flex items-center space-x-2 px-3 py-1.5 text-xs text-white/90 hover:text-white transition-colors">
+                        <a href="{{ route('catalogo', array_filter(['categoria' => $sub['categoria'], 'subcategoria' => $sub['slug'] ?? null, 'buscar' => $sub['buscar'] ?? null])) }}" class="flex items-center space-x-2 px-3 py-1.5 text-xs text-white/90 hover:text-white transition-colors">
                             <span class="text-[#FAF3E0]">•</span>
                             <span>{{ $sub['nombre'] }}</span>
                         </a>
@@ -487,7 +488,7 @@
                             </svg>
                         </a>
                         @foreach($menuRecamaras['subcategorias'] as $sub)
-                        <a href="{{ route('catalogo', array_filter(['categoria' => $sub['categoria'], 'buscar' => $sub['buscar'] ?? null])) }}" class="flex items-center space-x-2 px-3 py-1.5 text-xs text-white/90 hover:text-white transition-colors">
+                        <a href="{{ route('catalogo', array_filter(['categoria' => $sub['categoria'], 'subcategoria' => $sub['slug'] ?? null, 'buscar' => $sub['buscar'] ?? null])) }}" class="flex items-center space-x-2 px-3 py-1.5 text-xs text-white/90 hover:text-white transition-colors">
                             <span class="text-[#FAF3E0]">•</span>
                             <span>{{ $sub['nombre'] }}</span>
                         </a>
@@ -522,7 +523,7 @@
                             </svg>
                         </a>
                         @foreach($menuComedor['subcategorias'] as $sub)
-                        <a href="{{ route('catalogo', array_filter(['categoria' => $sub['categoria'], 'buscar' => $sub['buscar'] ?? null])) }}" class="flex items-center space-x-2 px-3 py-1.5 text-xs text-white/90 hover:text-white transition-colors">
+                        <a href="{{ route('catalogo', array_filter(['categoria' => $sub['categoria'], 'subcategoria' => $sub['slug'] ?? null, 'buscar' => $sub['buscar'] ?? null])) }}" class="flex items-center space-x-2 px-3 py-1.5 text-xs text-white/90 hover:text-white transition-colors">
                             <span class="text-[#FAF3E0]">•</span>
                             <span>{{ $sub['nombre'] }}</span>
                         </a>

@@ -34,180 +34,202 @@
 
             <!-- ====== SIDEBAR FILTROS ====== -->
             <aside id="sidebar-filtros-container" class="lg:col-span-1 lg:sticky lg:top-24 hidden lg:block transition-all">
-                <div class="bg-white rounded-2xl border border-zinc-200/80 shadow-lg overflow-hidden">
+                <div class="bg-white rounded-2xl border border-zinc-200/80 shadow-xs overflow-hidden">
 
-                    <!-- Cabecera -->
-                    <div class="bg-gradient-to-r from-zinc-900 to-zinc-800 px-5 py-4 flex items-center justify-between">
-                        <div class="flex items-center space-x-2">
-                            <svg class="h-4 w-4 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-.293.707L13 13.414V19a1 1 0 01-.553.894l-4 2A1 1 0 017 21v-7.586L3.293 6.707A1 1 0 013 6V4z"/>
-                            </svg>
-                            <span class="text-white text-xs font-bold uppercase tracking-widest">Filtrar</span>
+                    <!-- Cabecera Minimalista -->
+                    <div class="px-4 py-3 border-b border-zinc-100 flex items-center justify-between">
+                        <span class="text-xs font-semibold tracking-wider uppercase text-zinc-900">Filtros</span>
+                        <div class="flex items-center gap-2">
+                            <!-- Indicador de carga -->
+                            <div id="filtro-spinner" class="hidden">
+                                <svg class="animate-spin h-3.5 w-3.5 text-zinc-600" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                                </svg>
+                            </div>
+                            <!-- Botón limpiar -->
+                            <button type="button" id="btn-limpiar" onclick="limpiarFiltros()"
+                                class="hidden text-[11px] font-medium text-zinc-400 hover:text-zinc-950 transition-colors">
+                                Limpiar todo
+                            </button>
                         </div>
-                        <!-- Indicador de carga en cabecera -->
-                        <div id="filtro-spinner" class="hidden">
-                            <svg class="animate-spin h-4 w-4 text-amber-400" fill="none" viewBox="0 0 24 24">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                            </svg>
-                        </div>
-                        <!-- Botón limpiar dinámico -->
-                        <button type="button" id="btn-limpiar" onclick="limpiarFiltros()"
-                            class="hidden text-amber-400 hover:text-amber-300 text-[10px] font-bold uppercase tracking-wider transition-colors flex items-center space-x-1">
-                            <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
-                            </svg>
-                            <span>Limpiar</span>
-                        </button>
                     </div>
 
                     <!-- Chips de filtros activos (dinámicos) -->
-                    <div id="chips-activos" class="hidden px-4 py-3 bg-amber-50 border-b border-amber-100 flex flex-wrap gap-1.5">
+                    <div id="chips-activos" class="hidden px-4 py-2 bg-zinc-50/60 border-b border-zinc-100 flex flex-wrap gap-1.5">
                         <!-- se rellena con JS -->
                     </div>
 
                     <form id="form-filtros" action="{{ route('catalogo') }}" method="GET" class="divide-y divide-zinc-100" onsubmit="return false;">
 
+                        <!-- Inputs Ocultos de Estado de Categoría y Subcategoría -->
+                        <input type="hidden" name="categoria" id="input-filtro-categoria" value="{{ $categoriaSeleccionada ?? 'todas' }}">
+                        <input type="hidden" name="subcategoria" id="input-filtro-subcategoria" value="{{ $subcategoriaSeleccionada ?? '' }}">
+
                         <!-- Buscador -->
-                        <div class="px-5 py-4">
-                            <label for="buscar" class="flex items-center space-x-1.5 text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-2.5">
-                                <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                                </svg>
-                                <span>Buscar</span>
-                            </label>
+                        <div class="px-4 py-2.5">
+                            <label for="buscar" class="sr-only">Buscar</label>
                             <div class="relative">
                                 <input
                                     type="text"
                                     name="buscar"
                                     id="buscar"
                                     value="{{ request('buscar') }}"
-                                    placeholder="Mesa, sofá, silla..."
+                                    placeholder="Buscar mueble..."
                                     autocomplete="off"
-                                    class="filtro-input w-full bg-zinc-50 border border-zinc-200 rounded-xl text-sm pl-9 pr-8 py-2.5 text-zinc-800 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-amber-700/25 focus:border-amber-700 transition-all"
+                                    class="filtro-input w-full bg-zinc-50/70 border border-zinc-200 rounded-lg text-xs pl-7 pr-6 py-1.5 text-zinc-800 placeholder-zinc-400 focus:outline-none focus:bg-white focus:border-zinc-900 transition-colors"
                                 >
-                                <svg class="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <svg class="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                                 </svg>
-                                <!-- X para limpiar solo el buscador -->
                                 <button type="button" id="clear-buscar" onclick="clearInput('buscar')"
-                                    class="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-300 hover:text-zinc-600 hidden transition-colors">
-                                    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
+                                    class="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-300 hover:text-zinc-600 hidden">
+                                    <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                                     </svg>
                                 </button>
                             </div>
                         </div>
 
-                        <!-- Categoría -->
-                        <div class="px-5 py-4">
-                            <span class="flex items-center space-x-1.5 text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-3">
-                                <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
-                                </svg>
-                                <span>Categoría</span>
-                            </span>
-                            <div class="space-y-1">
-                                @php
-                                    $catActivaRaw = $categoriaSeleccionada ?? request('categoria', 'todas');
-                                    $catActivaNorm = mb_strtolower(trim($catActivaRaw));
-                                    $isTodas = ($catActivaNorm === 'todas' || empty($catActivaNorm));
-                                @endphp
-                                <label class="cat-label flex items-center space-x-3 cursor-pointer rounded-lg px-2 py-1.5 transition-colors group {{ $isTodas ? 'bg-amber-50 border border-amber-200/80' : 'hover:bg-zinc-50' }}">
-                                    <input type="radio" name="categoria" value="todas" class="filtro-input h-3.5 w-3.5 accent-amber-800 cursor-pointer"
-                                        {{ $isTodas ? 'checked' : '' }}>
-                                    <span class="text-sm transition-colors {{ $isTodas ? 'font-bold text-amber-900' : 'text-zinc-700 group-hover:text-amber-800' }}">Todas</span>
-                                    <span class="ml-auto text-[10px] text-zinc-400 font-mono">{{ $totalTodos ?? $productos->total() }}</span>
-                                </label>
-                                @foreach($categoriasConConteo as $catNombre => $count)
-                                    @php
-                                        $isCatChecked = (!$isTodas && $catActivaNorm === mb_strtolower(trim($catNombre)));
-                                    @endphp
-                                    @if($count > 0)
-                                        <label class="cat-label flex items-center space-x-3 cursor-pointer rounded-lg px-2 py-1.5 transition-colors group {{ $isCatChecked ? 'bg-amber-50 border border-amber-200/80' : 'hover:bg-zinc-50' }}">
-                                            <input type="radio" name="categoria" value="{{ $catNombre }}" class="filtro-input h-3.5 w-3.5 accent-amber-800 cursor-pointer"
-                                                {{ $isCatChecked ? 'checked' : '' }}>
-                                            <span class="text-sm transition-colors {{ $isCatChecked ? 'font-bold text-amber-900' : 'text-zinc-600 group-hover:text-amber-800' }}">{{ $catNombre }}</span>
-                                            <span class="ml-auto text-[10px] text-zinc-400 font-mono">{{ $count }}</span>
-                                        </label>
-                                    @endif
-                                @endforeach
-                            </div>
-                        </div>
+                        <!-- Categorías y Subcategorías -->
+                        <div class="px-4 py-3">
+                            <span class="text-[10px] font-semibold tracking-widest uppercase text-zinc-400 block mb-2">Categorías</span>
 
-                        <!-- Rango de Precios -->
-                        <div class="px-5 py-4">
-                            <span class="flex items-center space-x-1.5 text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-3">
-                                <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                </svg>
-                                <span>Precio ($ MXN)</span>
-                            </span>
-                            <div class="flex items-center gap-2">
-                                <div class="relative flex-1">
-                                    <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-400 text-xs font-bold">$</span>
-                                    <input type="number" name="precio_min" id="precio_min" value="{{ request('precio_min') }}" placeholder="Mín" min="0"
-                                        class="filtro-input w-full bg-zinc-50 border border-zinc-200 rounded-xl text-sm pl-6 pr-2 py-2.5 text-zinc-800 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-amber-700/25 focus:border-amber-700 transition-all">
-                                </div>
-                                <svg class="h-4 w-4 text-zinc-300 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
-                                </svg>
-                                <div class="relative flex-1">
-                                    <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-400 text-xs font-bold">$</span>
-                                    <input type="number" name="precio_max" id="precio_max" value="{{ request('precio_max') }}" placeholder="Máx" min="0"
-                                        class="filtro-input w-full bg-zinc-50 border border-zinc-200 rounded-xl text-sm pl-6 pr-2 py-2.5 text-zinc-800 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-amber-700/25 focus:border-amber-700 transition-all">
-                                </div>
-                            </div>
-                            <!-- Chips de precio rápido -->
-                            <div class="mt-3 flex flex-wrap gap-1.5">
-                                <button type="button" data-min="" data-max="5000" class="precio-chip text-[10px] font-semibold px-3 py-1.5 rounded-full border border-zinc-200 text-zinc-500 hover:border-amber-600 hover:text-amber-800 hover:bg-amber-50 transition-all">Hasta $5k</button>
-                                <button type="button" data-min="5000" data-max="15000" class="precio-chip text-[10px] font-semibold px-3 py-1.5 rounded-full border border-zinc-200 text-zinc-500 hover:border-amber-600 hover:text-amber-800 hover:bg-amber-50 transition-all">$5k – $15k</button>
-                                <button type="button" data-min="15000" data-max="" class="precio-chip text-[10px] font-semibold px-3 py-1.5 rounded-full border border-zinc-200 text-zinc-500 hover:border-amber-600 hover:text-amber-800 hover:bg-amber-50 transition-all">+$15k</button>
+                            @php
+                                $catActiva = $categoriaSeleccionada ?? 'todas';
+                                $subActiva = $subcategoriaSeleccionada ?? '';
+                                $isTodas = ($catActiva === 'todas' || empty($catActiva));
+                            @endphp
+
+                            <div class="space-y-0.5" id="lista-categorias-container">
+
+                                <!-- Opción: TODAS LAS PIEZAS -->
+                                <button type="button" 
+                                        onclick="seleccionarCategoria('todas', '')"
+                                        id="btn-cat-todas"
+                                        class="btn-categoria-item w-full flex items-center justify-between py-1 text-xs transition-colors text-left {{ $isTodas ? 'font-semibold text-zinc-950' : 'text-zinc-600 hover:text-zinc-950' }}">
+                                    <span>Todas las colecciones</span>
+                                    <span class="text-[10px] text-zinc-400 tabular-nums">
+                                        {{ $totalTodos ?? $productos->total() }}
+                                    </span>
+                                </button>
+
+                                <!-- Categorías Estructuradas -->
+                                @php
+                                    $categoriasMenu = $menuEstructura ?? \App\Services\CatalogoMenuService::obtenerMenu();
+                                @endphp
+
+                                @foreach(['salas', 'recamaras', 'comedor', 'ultimas_piezas'] as $menuKey)
+                                    @php
+                                        $catData = $categoriasMenu[$menuKey] ?? null;
+                                        if (!$catData || empty($catData['visible'])) continue;
+                                        
+                                        $esCatActiva = (!$isTodas && mb_strtolower(trim($catActiva)) === mb_strtolower(trim($catData['categoria'])));
+                                        $tieneSubcategorias = !empty($catData['subcategorias']) && count($catData['subcategorias']) > 0;
+                                        $accordionOpen = $esCatActiva;
+                                    @endphp
+
+                                    <div class="cat-group-wrapper">
+                                        <div class="flex items-center justify-between py-1 text-xs">
+                                            <button type="button" 
+                                                    onclick="seleccionarCategoria('{{ $catData['categoria'] }}', '')"
+                                                    data-cat-name="{{ $catData['categoria'] }}"
+                                                    class="cat-main-btn flex-1 flex items-center justify-between text-left transition-colors {{ $esCatActiva && empty($subActiva) ? 'font-semibold text-zinc-950' : 'text-zinc-600 hover:text-zinc-950' }}">
+                                                <span>{{ $catData['nombre_plural'] }}</span>
+                                                <span class="text-[10px] text-zinc-400 tabular-nums mr-1">
+                                                    {{ $catData['total'] }}
+                                                </span>
+                                            </button>
+
+                                            @if($tieneSubcategorias)
+                                            <button type="button" 
+                                                    onclick="toggleCategoriaAccordion('{{ $menuKey }}')" 
+                                                    class="p-0.5 text-zinc-400 hover:text-zinc-900 transition-colors"
+                                                    aria-label="Ver subcategorías de {{ $catData['nombre_plural'] }}">
+                                                <svg id="chevron-{{ $menuKey }}" class="w-3 h-3 transform transition-transform duration-150 {{ $accordionOpen ? 'rotate-180 text-zinc-900' : '' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                                </svg>
+                                            </button>
+                                            @endif
+                                        </div>
+
+                                        @if($tieneSubcategorias)
+                                        <div id="subcat-panel-{{ $menuKey }}" class="{{ $accordionOpen ? '' : 'hidden' }} pl-2.5 pb-1 space-y-0.5 border-l border-zinc-200 ml-1 my-0.5">
+                                            <button type="button" 
+                                                    onclick="seleccionarCategoria('{{ $catData['categoria'] }}', '')"
+                                                    data-parent-cat="{{ $catData['categoria'] }}"
+                                                    data-sub-slug=""
+                                                    class="subcat-btn w-full flex items-center justify-between py-0.5 text-[11px] transition-colors {{ $esCatActiva && empty($subActiva) ? 'font-semibold text-zinc-950' : 'text-zinc-500 hover:text-zinc-900' }}">
+                                                <span>Ver todo</span>
+                                                <span class="text-[9px] text-zinc-400">{{ $catData['total'] }}</span>
+                                            </button>
+
+                                            @foreach($catData['subcategorias'] as $sub)
+                                                @php
+                                                    $esSubActiva = ($esCatActiva && $subActiva === mb_strtolower(trim($sub['slug'])));
+                                                @endphp
+                                                <button type="button" 
+                                                        onclick="seleccionarCategoria('{{ $catData['categoria'] }}', '{{ $sub['slug'] }}')"
+                                                        data-parent-cat="{{ $catData['categoria'] }}"
+                                                        data-sub-slug="{{ $sub['slug'] }}"
+                                                        class="subcat-btn w-full flex items-center justify-between py-0.5 text-[11px] transition-colors {{ $esSubActiva ? 'font-semibold text-zinc-950' : 'text-zinc-500 hover:text-zinc-900' }}">
+                                                    <span>{{ $sub['nombre'] }}</span>
+                                                    <span class="text-[9px] text-zinc-400">{{ $sub['total'] }}</span>
+                                                </button>
+                                            @endforeach
+                                        </div>
+                                        @endif
+                                    </div>
+                                @endforeach
+
+                                <!-- Otras categorías dinámicas si existieran -->
+                                @if(!empty($categoriasMenu['otras']) && count($categoriasMenu['otras']) > 0)
+                                    @foreach($categoriasMenu['otras'] as $otra)
+                                        @php
+                                            $esOtraActiva = (!$isTodas && mb_strtolower(trim($catActiva)) === mb_strtolower(trim($otra['categoria'])));
+                                        @endphp
+                                        <button type="button" 
+                                                onclick="seleccionarCategoria('{{ $otra['categoria'] }}', '')"
+                                                class="w-full flex items-center justify-between py-1 text-xs transition-colors text-left {{ $esOtraActiva ? 'font-semibold text-zinc-950' : 'text-zinc-600 hover:text-zinc-950' }}">
+                                            <span>{{ $otra['nombre'] }}</span>
+                                            <span class="text-[10px] text-zinc-400 tabular-nums">
+                                                {{ $otra['total'] }}
+                                            </span>
+                                        </button>
+                                    @endforeach
+                                @endif
+
                             </div>
                         </div>
 
                         <!-- Ordenar -->
-                        <div class="px-5 py-4">
-                            <span class="flex items-center space-x-1.5 text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-3">
-                                <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"/>
+                        <div class="px-4 py-3">
+                            <span class="text-[10px] font-semibold tracking-widest uppercase text-zinc-400 block mb-1.5">Ordenar por</span>
+                            <div class="relative">
+                                <select name="ordenar" id="ordenar" class="filtro-input w-full bg-zinc-50/70 border border-zinc-200 rounded-lg text-xs px-2.5 py-1.5 text-zinc-800 focus:outline-none focus:bg-white focus:border-zinc-900 cursor-pointer transition-colors appearance-none pr-7">
+                                    <option value="novedad" {{ request('ordenar', 'novedad') === 'novedad' ? 'selected' : '' }}>Novedades primero</option>
+                                    <option value="precio_asc" {{ request('ordenar') === 'precio_asc' ? 'selected' : '' }}>Precio: Menor a Mayor</option>
+                                    <option value="precio_desc" {{ request('ordenar') === 'precio_desc' ? 'selected' : '' }}>Precio: Mayor a Menor</option>
+                                    <option value="calificacion_desc" {{ request('ordenar') === 'calificacion_desc' ? 'selected' : '' }}>Mejor valorados</option>
+                                </select>
+                                <svg class="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                                 </svg>
-                                <span>Ordenar por</span>
-                            </span>
-                            <div class="space-y-1">
-                                @php
-                                    $ordenActual = request('ordenar', 'novedad');
-                                    $opcionesOrden = [
-                                        'novedad'           => 'Novedades primero',
-                                        'precio_asc'        => 'Precio: Bajo → Alto',
-                                        'precio_desc'       => 'Precio: Alto → Bajo',
-                                        'calificacion_desc' => 'Mejor valorados ★',
-                                    ];
-                                @endphp
-                                @foreach($opcionesOrden as $val => $label)
-                                    <label class="flex items-center space-x-3 cursor-pointer rounded-lg px-2 py-1.5 transition-all group
-                                        {{ $ordenActual === $val ? 'bg-amber-50 border border-amber-200' : 'hover:bg-zinc-50 border border-transparent' }}">
-                                        <input type="radio" name="ordenar" value="{{ $val }}" class="filtro-input h-3.5 w-3.5 accent-amber-800 cursor-pointer flex-shrink-0"
-                                            {{ $ordenActual === $val ? 'checked' : '' }}>
-                                        <span class="text-xs leading-tight transition-colors
-                                            {{ $ordenActual === $val ? 'font-semibold text-amber-900' : 'text-zinc-600 group-hover:text-zinc-900' }}">
-                                            {{ $label }}
-                                        </span>
-                                    </label>
-                                @endforeach
                             </div>
                         </div>
 
-                        <!-- Sólo en oferta (bonus) -->
-                        <div class="px-5 py-4">
-                            <label class="flex items-center space-x-3 cursor-pointer group">
-                                <div class="relative">
+                        <!-- Sólo en oferta -->
+                        <div class="px-4 py-3">
+                            <label class="flex items-center justify-between cursor-pointer group">
+                                <span class="text-xs text-zinc-700 group-hover:text-zinc-950 transition-colors">
+                                    Solo en descuento
+                                </span>
+                                <div class="relative inline-flex items-center">
                                     <input type="checkbox" name="oferta" id="oferta" value="1" class="filtro-input sr-only peer"
                                         {{ request('oferta') ? 'checked' : '' }}>
-                                    <div class="w-9 h-5 bg-zinc-200 peer-checked:bg-amber-700 rounded-full transition-colors duration-300"></div>
-                                    <div class="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform duration-300 peer-checked:translate-x-4"></div>
+                                    <div class="w-7 h-4 bg-zinc-200 peer-checked:bg-zinc-900 rounded-full transition-colors duration-200"></div>
+                                    <div class="absolute left-0.5 top-0.5 w-3 h-3 bg-white rounded-full transition-transform duration-200 peer-checked:translate-x-3 shadow-xs"></div>
                                 </div>
-                                <span class="text-sm text-zinc-600 group-hover:text-zinc-900 transition-colors">Solo en <strong class="text-rose-600">Oferta</strong></span>
                             </label>
                         </div>
 
@@ -269,22 +291,6 @@
             clearBuscar.classList.add('hidden');
             triggerFetch();
         };
-
-        // ─── Chips de precio rápido ───────────────────────────────────────────
-        document.querySelectorAll('.precio-chip').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.getElementById('precio_min').value = btn.dataset.min;
-                document.getElementById('precio_max').value = btn.dataset.max;
-                // Visual activo
-                document.querySelectorAll('.precio-chip').forEach(b => {
-                    b.classList.remove('border-amber-600','text-amber-800','bg-amber-50');
-                    b.classList.add('border-zinc-200','text-zinc-500');
-                });
-                btn.classList.add('border-amber-600','text-amber-800','bg-amber-50');
-                btn.classList.remove('border-zinc-200','text-zinc-500');
-                triggerFetch();
-            });
-        });
 
         // ─── Escuchar cambios en todos los inputs ─────────────────────────────
         document.querySelectorAll('.filtro-input').forEach(el => {
@@ -408,110 +414,162 @@
                 badge.classList.remove('flex');
 
                 actualizarChips();
-                actualizarOrdenLabels();
                 actualizarCategoriaLabels();
 
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             });
         }
 
+        // ─── Control de Acordeones de Subcategorías ───────────────────────────
+        window.toggleCategoriaAccordion = function(menuKey) {
+            const panel = document.getElementById(`subcat-panel-${menuKey}`);
+            const chevron = document.getElementById(`chevron-${menuKey}`);
+            if (panel) {
+                panel.classList.toggle('hidden');
+                if (chevron) {
+                    chevron.classList.toggle('rotate-180');
+                    chevron.classList.toggle('text-zinc-900');
+                }
+            }
+        };
+
+        // ─── Selección de Categoría y Subcategoría ────────────────────────────
+        window.seleccionarCategoria = function(cat, sub = '') {
+            const inputCat = document.getElementById('input-filtro-categoria');
+            const inputSub = document.getElementById('input-filtro-subcategoria');
+
+            inputCat.value = cat;
+            inputSub.value = sub;
+
+            // Abrir el acordeón si se seleccionó una categoría que tiene panel
+            const keyMap = {
+                'salas': 'salas',
+                'dormitorio': 'recamaras',
+                'comedor': 'comedor',
+                'últimas piezas': 'ultimas_piezas',
+                'ultimas piezas': 'ultimas_piezas'
+            };
+            const catNorm = (cat || '').toLowerCase().trim();
+            const targetKey = keyMap[catNorm];
+            if (targetKey) {
+                const panel = document.getElementById(`subcat-panel-${targetKey}`);
+                const chevron = document.getElementById(`chevron-${targetKey}`);
+                if (panel && panel.classList.contains('hidden')) {
+                    panel.classList.remove('hidden');
+                    if (chevron) {
+                        chevron.classList.add('rotate-180', 'text-zinc-900');
+                    }
+                }
+            }
+
+            actualizarCategoriaLabels();
+            triggerFetch();
+        };
+
         // ─── Chips dinámicos ──────────────────────────────────────────────────
         function actualizarChips() {
             const buscar   = document.querySelector('[name="buscar"]').value;
-            const cat      = document.querySelector('[name="categoria"]:checked')?.value;
-            const pMin     = document.getElementById('precio_min').value;
-            const pMax     = document.getElementById('precio_max').value;
+            const cat      = document.getElementById('input-filtro-categoria')?.value;
+            const sub      = document.getElementById('input-filtro-subcategoria')?.value;
             const oferta   = document.getElementById('oferta').checked;
             let html = '';
 
-            if (buscar) html += chip('🔍', buscar.substring(0,14), "clearInput('buscar')");
-            if (cat && cat !== 'todas') html += chip('📦', cat, "resetCategoria()");
-            if (pMin || pMax) html += chip('💰', `$${pMin||'0'} – $${pMax||'∞'}`, "clearPrecios()");
-            if (oferta) html += chip('🏷️', 'Oferta', "clearOferta()");
+            if (buscar) html += chip(`"${buscar.substring(0,14)}"`, "clearInput('buscar')");
+            if (cat && cat !== 'todas') {
+                html += chip(cat, "resetCategoria()");
+            }
+            if (sub) {
+                const subLabels = {
+                    'sillas': 'Sillas y Bancos',
+                    'mesas': 'Mesas',
+                    'sofas': 'Sofás y modulares',
+                    'sillones': 'Sillones',
+                    'camas': 'Camas y cabeceras',
+                    'buros': 'Burós',
+                    'divanes': 'Divanes'
+                };
+                const subTxt = subLabels[sub] || sub;
+                html += chip(subTxt, "clearSubcategoria()");
+            }
+            if (oferta) html += chip('En oferta', "clearOferta()");
 
             if (html) {
                 chipsBox.innerHTML = html;
                 chipsBox.classList.remove('hidden');
                 btnLimpiar.classList.remove('hidden');
             } else {
+                chipsBox.innerHTML = '';
                 chipsBox.classList.add('hidden');
                 btnLimpiar.classList.add('hidden');
             }
         }
 
-        function chip(icon, text, fn) {
-            return `<button type="button" onclick="${fn}" class="inline-flex items-center gap-1.5 bg-amber-800 hover:bg-amber-700 text-white text-[10px] font-semibold rounded-full pl-2 pr-1.5 py-1 transition-colors">
-                        <span>${icon} ${text}</span>
-                        <svg class="h-2.5 w-2.5 opacity-75" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"/></svg>
+        function chip(text, fn) {
+            return `<button type="button" onclick="${fn}" class="group inline-flex items-center gap-1.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 hover:text-zinc-950 text-[11px] font-medium rounded-full px-2.5 py-0.5 transition-colors">
+                        <span>${text}</span>
+                        <svg class="h-3 w-3 text-zinc-400 group-hover:text-zinc-700" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                     </button>`;
         }
 
         window.limpiarFiltros = function() {
             document.querySelector('[name="buscar"]').value = '';
-            document.querySelector('[name="categoria"][value="todas"]').checked = true;
-            document.getElementById('precio_min').value = '';
-            document.getElementById('precio_max').value = '';
+            document.getElementById('input-filtro-categoria').value = 'todas';
+            document.getElementById('input-filtro-subcategoria').value = '';
+            const ordenarEl = document.getElementById('ordenar');
+            if (ordenarEl) ordenarEl.value = 'novedad';
             document.getElementById('oferta').checked = false;
-            document.querySelectorAll('.precio-chip').forEach(b => {
-                b.classList.remove('border-amber-600','text-amber-800','bg-amber-50');
-                b.classList.add('border-zinc-200','text-zinc-500');
-            });
             clearBuscar.classList.add('hidden');
             actualizarCategoriaLabels();
             triggerFetch();
         };
+
         window.resetCategoria = function() {
-            document.querySelector('[name="categoria"][value="todas"]').checked = true;
+            document.getElementById('input-filtro-categoria').value = 'todas';
+            document.getElementById('input-filtro-subcategoria').value = '';
             actualizarCategoriaLabels();
             triggerFetch();
         };
-        window.clearPrecios = function() {
-            document.getElementById('precio_min').value = '';
-            document.getElementById('precio_max').value = '';
-            document.querySelectorAll('.precio-chip').forEach(b => {
-                b.classList.remove('border-amber-600','text-amber-800','bg-amber-50');
-                b.classList.add('border-zinc-200','text-zinc-500');
-            });
+
+        window.clearSubcategoria = function() {
+            document.getElementById('input-filtro-subcategoria').value = '';
+            actualizarCategoriaLabels();
             triggerFetch();
         };
+
         window.clearOferta = function() {
             document.getElementById('oferta').checked = false;
             triggerFetch();
         };
 
-        // ─── Resaltar radio activo de categorías ──────────────────────────────
+        // ─── Resaltar estado visual de categorías y subcategorías ────────────
         function actualizarCategoriaLabels() {
-            document.querySelectorAll('[name="categoria"]').forEach(r => {
-                const lbl = r.closest('label');
-                if (!lbl) return;
-                const span = lbl.querySelector('span');
-                if (r.checked) {
-                    lbl.classList.add('bg-amber-50', 'border', 'border-amber-200/80');
-                    lbl.classList.remove('hover:bg-zinc-50');
-                    if (span) { span.classList.add('font-bold', 'text-amber-900'); span.classList.remove('text-zinc-600', 'text-zinc-700'); }
-                } else {
-                    lbl.classList.remove('bg-amber-50', 'border', 'border-amber-200/80');
-                    lbl.classList.add('hover:bg-zinc-50');
-                    if (span) { span.classList.remove('font-bold', 'text-amber-900'); span.classList.add('text-zinc-600'); }
-                }
-            });
-        }
+            const cat = (document.getElementById('input-filtro-categoria')?.value || 'todas').toLowerCase().trim();
+            const sub = (document.getElementById('input-filtro-subcategoria')?.value || '').toLowerCase().trim();
+            const isTodas = (cat === 'todas' || !cat);
 
-        // ─── Resaltar radio activo de ordenar ─────────────────────────────────
-        function actualizarOrdenLabels() {
-            document.querySelectorAll('[name="ordenar"]').forEach(r => {
-                const lbl = r.closest('label');
-                if (!lbl) return;
-                const span = lbl.querySelector('span');
-                if (r.checked) {
-                    lbl.classList.add('bg-amber-50','border-amber-200');
-                    lbl.classList.remove('hover:bg-zinc-50','border-transparent');
-                    if (span) { span.classList.add('font-semibold','text-amber-900'); span.classList.remove('text-zinc-600'); }
-                } else {
-                    lbl.classList.remove('bg-amber-50','border-amber-200');
-                    lbl.classList.add('hover:bg-zinc-50','border-transparent');
-                    if (span) { span.classList.remove('font-semibold','text-amber-900'); span.classList.add('text-zinc-600'); }
-                }
+            // Botón Todas
+            const btnTodas = document.getElementById('btn-cat-todas');
+            if (btnTodas) {
+                btnTodas.className = 'btn-categoria-item w-full flex items-center justify-between py-1 text-xs transition-colors text-left ' + 
+                    (isTodas ? 'font-semibold text-zinc-950' : 'text-zinc-600 hover:text-zinc-950');
+            }
+
+            // Actualizar botones principales de categorías
+            document.querySelectorAll('.cat-main-btn').forEach(btn => {
+                const btnCat = (btn.dataset.catName || '').toLowerCase().trim();
+                const active = (!isTodas && cat === btnCat);
+                btn.className = 'cat-main-btn flex-1 flex items-center justify-between text-left transition-colors ' + 
+                    (active && !sub ? 'font-semibold text-zinc-950' : 'text-zinc-600 hover:text-zinc-950');
+            });
+
+            // Actualizar subcategorías
+            document.querySelectorAll('.subcat-btn').forEach(btn => {
+                const parentCat = (btn.dataset.parentCat || '').toLowerCase().trim();
+                const btnSub = (btn.dataset.subSlug || '').toLowerCase().trim();
+                const catMatch = (!isTodas && cat === parentCat);
+                const subMatch = (catMatch && ((!sub && !btnSub) || (sub && sub === btnSub)));
+                btn.className = 'subcat-btn w-full flex items-center justify-between py-0.5 text-[11px] transition-colors ' + 
+                    (subMatch ? 'font-semibold text-zinc-950' : 'text-zinc-500 hover:text-zinc-900');
             });
         }
 
@@ -527,7 +585,6 @@
 
         // Inicializar chips al cargar si vienen filtros de URL
         actualizarChips();
-        actualizarOrdenLabels();
         actualizarCategoriaLabels();
     })();
     </script>
