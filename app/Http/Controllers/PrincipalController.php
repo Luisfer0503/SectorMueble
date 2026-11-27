@@ -58,6 +58,7 @@ class PrincipalController extends Controller
             'Sillas y Bancos'  => ['Sillas y Bancos', 'Sillas', 'Bancos', 'Silla', 'Banco'],
             'Oficina'          => ['Oficina', 'Oficinas'],
             'Exterior'         => ['Exterior', 'Exteriores', 'Jardín', 'Jardin'],
+            'Últimas Piezas'   => ['Últimas Piezas', 'Ultimas Piezas', 'Última Pieza', 'Ultima Pieza', 'ultimas-piezas', 'ultimas_piezas', 'ultimas piezas'],
         ];
 
         // Mapeo inverso de alias a nombres oficiales
@@ -86,7 +87,18 @@ class PrincipalController extends Controller
             $catKey = mb_strtolower(trim($categoriaReq));
             $categoriaSeleccionada = $catAliasMap[$catKey] ?? $categoriaReq;
 
-            if (isset($oficialesMap[$categoriaSeleccionada])) {
+            if ($categoriaSeleccionada === 'Últimas Piezas' || mb_strtolower($categoriaSeleccionada) === 'últimas piezas' || mb_strtolower($categoriaSeleccionada) === 'ultimas piezas') {
+                $categoriaSeleccionada = 'Últimas Piezas';
+                $consulta->where(function($q) {
+                    $q->where('ultima_pieza', true)
+                      ->orWhere('categoria', 'Últimas Piezas')
+                      ->orWhere('categoria', 'like', '%última%')
+                      ->orWhere('categoria', 'like', '%ultima%')
+                      ->orWhereHas('detalles', function($dq) {
+                          $dq->where('activo', true)->where('ultima_pieza', true);
+                      });
+                });
+            } elseif (isset($oficialesMap[$categoriaSeleccionada])) {
                 $consulta->whereIn('categoria', $oficialesMap[$categoriaSeleccionada]);
             } else {
                 $consulta->where('categoria', $categoriaSeleccionada);
@@ -155,6 +167,23 @@ class PrincipalController extends Controller
 
         $categoriasConConteo = collect();
         foreach ($oficialesMap as $nombreOficial => $variaciones) {
+            if ($nombreOficial === 'Últimas Piezas') {
+                $totalUltimas = Producto::activo()->where(function($q) {
+                    $q->where('ultima_pieza', true)
+                      ->orWhere('categoria', 'Últimas Piezas')
+                      ->orWhere('categoria', 'like', '%última%')
+                      ->orWhere('categoria', 'like', '%ultima%')
+                      ->orWhereHas('detalles', function($dq) {
+                          $dq->where('activo', true)->where('ultima_pieza', true);
+                      });
+                })->count();
+
+                if ($totalUltimas > 0) {
+                    $categoriasConConteo->put($nombreOficial, $totalUltimas);
+                }
+                continue;
+            }
+
             $total = 0;
             foreach ($rawCounts as $rawCat => $count) {
                 foreach ($variaciones as $v) {

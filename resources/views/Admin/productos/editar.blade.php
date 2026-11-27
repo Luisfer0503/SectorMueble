@@ -39,6 +39,7 @@
                         <option value="Sillas y Bancos" {{ old('categoria', $producto->categoria) === 'Sillas y Bancos' ? 'selected' : '' }}>Sillas y Bancos</option>
                         <option value="Oficina" {{ old('categoria', $producto->categoria) === 'Oficina' ? 'selected' : '' }}>Oficina</option>
                         <option value="Exterior" {{ old('categoria', $producto->categoria) === 'Exterior' ? 'selected' : '' }}>Exterior</option>
+                        <option value="Últimas Piezas" {{ old('categoria', $producto->categoria) === 'Últimas Piezas' ? 'selected' : '' }}>Últimas Piezas</option>
                     </select>
                     @error('categoria')
                         <span class="text-xs text-rose-600 font-medium mt-1 block">{{ $message }}</span>

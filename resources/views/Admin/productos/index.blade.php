@@ -14,6 +14,9 @@
                 </svg>
                 <span>📡 Feed XML Marketing</span>
             </button>
+            <button type="button" onclick="abrirModalUltimasPiezas()" class="bg-amber-900 hover:bg-amber-850 text-white text-xs font-bold uppercase tracking-wider px-5 py-3 rounded shadow transition-colors flex items-center space-x-2 cursor-pointer shadow-sm">
+                <span>Seleccionar Últimas Piezas</span>
+            </button>
             <a href="{{ route('admin.productos.excel') }}" class="bg-emerald-750 hover:bg-emerald-800 text-white text-xs font-bold uppercase tracking-wider px-5 py-3 rounded shadow transition-colors flex items-center space-x-2">
                 <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
@@ -66,11 +69,15 @@
             </div>
         </form>
 
-        {{-- Filtros de Promoción Rápida --}}
+        {{-- Filtros Rápidos (Promociones, Últimas Piezas y Estados) --}}
         <div class="mt-3 pt-3 border-t border-zinc-100 flex flex-wrap items-center gap-2">
-            <span class="text-xs font-bold text-zinc-500 mr-1">Filtro de Promoción:</span>
-            <a href="{{ route('admin.productos') }}" class="px-3 py-1 rounded-full text-xs font-bold transition-all {{ !request('promo') ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200' }}">
+            <span class="text-xs font-bold text-zinc-500 mr-1">Filtros Rápidos:</span>
+            <a href="{{ route('admin.productos') }}" class="px-3 py-1 rounded-full text-xs font-bold transition-all {{ (!request('promo') && !request('filtro')) ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200' }}">
                 Todos ({{ \App\Models\Producto::count() }})
+            </a>
+            <a href="{{ route('admin.productos', ['filtro' => 'ultimas_piezas']) }}" class="px-3 py-1 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 {{ request('filtro') === 'ultimas_piezas' ? 'bg-amber-850 text-white ring-2 ring-amber-900/30' : 'bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100' }}">
+                <span>Últimas Piezas</span>
+                <span class="bg-white/90 text-amber-900 text-[10px] px-1.5 py-0.2 rounded-full font-extrabold">{{ $totalUltimasPiezas ?? 0 }}</span>
             </a>
             <a href="{{ route('admin.productos', ['promo' => 'especial']) }}" class="px-3 py-1 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 {{ request('promo') === 'especial' ? 'bg-amber-800 text-white ring-2 ring-amber-900/30' : 'bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100' }}">
                 <span>⭐ Seleccionados (50% Contado / 35% MSI)</span>
@@ -78,6 +85,9 @@
             </a>
             <a href="{{ route('admin.productos', ['promo' => 'regular']) }}" class="px-3 py-1 rounded-full text-xs font-bold transition-all {{ request('promo') === 'regular' ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200' }}">
                 Promo General (40% Contado / 30% MSI) ({{ \App\Models\Producto::where('promo_especial', false)->count() }})
+            </a>
+            <a href="{{ route('admin.productos', ['filtro' => 'activos']) }}" class="px-3 py-1 rounded-full text-xs font-bold transition-all {{ request('filtro') === 'activos' ? 'bg-emerald-800 text-white' : 'bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100' }}">
+                Públicos / Activos ({{ \App\Models\Producto::where('activo', true)->count() }})
             </a>
         </div>
 
@@ -375,6 +385,46 @@
                 alert('URL copiada: ' + input.value);
             });
         }
+
+        // ── Funciones para Modal de Selección de Últimas Piezas ──
+        function abrirModalUltimasPiezas() {
+            const m = document.getElementById('modal-ultimas-piezas');
+            if (m) {
+                m.classList.remove('hidden');
+                actualizarContadorUltimas();
+            }
+        }
+
+        function cerrarModalUltimasPiezas() {
+            const m = document.getElementById('modal-ultimas-piezas');
+            if (m) m.classList.add('hidden');
+        }
+
+        function filtrarMueblesUltimas() {
+            const q = (document.getElementById('search-muebles-ultimas')?.value || '').toLowerCase().trim();
+            const items = document.querySelectorAll('.mueble-item-ultimas');
+            items.forEach(el => {
+                const text = el.getAttribute('data-search') || '';
+                el.style.display = text.includes(q) ? 'flex' : 'none';
+            });
+        }
+
+        function toggleTodosUltimas(check) {
+            const items = document.querySelectorAll('.mueble-item-ultimas');
+            items.forEach(el => {
+                if (el.style.display !== 'none') {
+                    const cb = el.querySelector('input[type="checkbox"]');
+                    if (cb) cb.checked = check;
+                }
+            });
+            actualizarContadorUltimas();
+        }
+
+        function actualizarContadorUltimas() {
+            const total = document.querySelectorAll('.mueble-item-ultimas input[type="checkbox"]:checked').length;
+            const badge = document.getElementById('contador-seleccionados-ultimas');
+            if (badge) badge.innerText = total;
+        }
     </script>
 
     <!-- Modal: URL de Feeds XML para Marketing y Redes Sociales -->
@@ -457,6 +507,131 @@
                     Cerrar
                 </button>
             </div>
+        </div>
+    </div>
+
+    <!-- Modal: Selección de Artículos para "Últimas Piezas" (Solo muebles que se muestran al público) -->
+    <div id="modal-ultimas-piezas" class="fixed inset-0 bg-zinc-950/70 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-6 hidden">
+        <div class="bg-white rounded-3xl max-w-4xl w-full shadow-2xl border border-zinc-200 overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-200">
+            <!-- Header del Modal -->
+            <div class="bg-gradient-to-r from-orange-600 via-amber-700 to-zinc-900 p-5 sm:p-6 text-white flex items-center justify-between shrink-0">
+                <div class="flex items-center space-x-3">
+                    <div class="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center border border-white/20 shadow-inner">
+                        <span class="text-2xl">⚡</span>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] font-black uppercase tracking-wider bg-black/30 text-amber-200 px-2 py-0.5 rounded-full border border-amber-300/30">
+                                Categoría Pública
+                            </span>
+                            <span class="text-xs text-orange-100 font-semibold">
+                                (<span id="contador-seleccionados-ultimas">0</span> seleccionados de {{ $mueblesPublicos->count() }} muebles públicos)
+                            </span>
+                        </div>
+                        <h3 class="font-extrabold text-xl text-white mt-0.5">Seleccionar Artículos para "Últimas Piezas"</h3>
+                        <p class="text-xs text-orange-100/90 mt-0.5">Elige los muebles que aparecerán en la categoría de últimas piezas visible a los clientes.</p>
+                    </div>
+                </div>
+                <button type="button" onclick="cerrarModalUltimasPiezas()" class="text-white/80 hover:text-white transition-colors p-2 rounded-xl hover:bg-white/10 cursor-pointer" title="Cerrar ventana">
+                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Regla Informativa: Solo muebles públicos -->
+            <div class="bg-orange-50 border-b border-orange-200/80 px-6 py-3 flex items-center justify-between gap-3 text-xs text-orange-950 shrink-0">
+                <div class="flex items-center space-x-2">
+                    <span class="text-base shrink-0">🔒</span>
+                    <span><strong>Regla de visibilidad:</strong> Solo se listan y pueden seleccionarse los muebles que están <strong>activos al público</strong>. Si un mueble está inactivo, actívalo primero en la tabla general.</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" onclick="toggleTodosUltimas(true)" class="text-[11px] font-bold text-orange-800 hover:text-orange-950 underline cursor-pointer">
+                        Seleccionar todos visibles
+                    </button>
+                    <span class="text-orange-300">|</span>
+                    <button type="button" onclick="toggleTodosUltimas(false)" class="text-[11px] font-bold text-zinc-500 hover:text-zinc-800 underline cursor-pointer">
+                        Deseleccionar todos
+                    </button>
+                </div>
+            </div>
+
+            <!-- Buscador en tiempo real dentro del Modal -->
+            <div class="p-4 sm:px-6 bg-zinc-50 border-b border-zinc-200 shrink-0">
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-400">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                    </div>
+                    <input type="text" id="search-muebles-ultimas" oninput="filtrarMueblesUltimas()" placeholder="Filtrar por nombre, categoría, proveedor o SKU..." class="w-full pl-10 pr-4 py-2.5 bg-white border border-zinc-200 rounded-xl text-xs font-medium text-zinc-900 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500">
+                </div>
+            </div>
+
+            <!-- Formulario y Contenedor Scrolleable de Muebles Públicos -->
+            <form id="form-ultimas-piezas" action="{{ route('admin.productos.actualizar_ultimas_piezas') }}" method="POST" class="flex flex-col flex-1 overflow-hidden">
+                @csrf
+                <div class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-2.5 bg-zinc-100/50">
+                    @forelse($mueblesPublicos as $mueble)
+                        @php
+                            $estaEnUltimas = (bool) $mueble->ultima_pieza;
+                            $precioMostrar = $mueble->precio_descuento ?? $mueble->precio ?? ($mueble->detalles->first()->precio ?? 0);
+                            $searchText = mb_strtolower($mueble->nombre . ' ' . $mueble->categoria . ' ' . $mueble->proveedor . ' ' . ($mueble->detalles->pluck('sku')->implode(' ')));
+                        @endphp
+                        <label data-search="{{ $searchText }}" class="mueble-item-ultimas flex items-center justify-between p-3 bg-white hover:bg-orange-50/40 border border-zinc-200 rounded-2xl transition-all cursor-pointer group shadow-2xs">
+                            <div class="flex items-center space-x-3 sm:space-x-4 min-w-0">
+                                <input type="checkbox" name="producto_ids[]" value="{{ $mueble->id }}" {{ $estaEnUltimas ? 'checked' : '' }} onchange="actualizarContadorUltimas()" class="h-5 w-5 text-orange-600 rounded border-zinc-300 focus:ring-orange-500 cursor-pointer shrink-0">
+                                <div class="w-12 h-12 rounded-xl bg-zinc-100 overflow-hidden shrink-0 border border-zinc-200">
+                                    <img src="{{ $mueble->imagen_url }}" alt="{{ $mueble->nombre }}" class="w-full h-full object-cover">
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <h4 class="text-xs sm:text-sm font-bold text-zinc-900 truncate group-hover:text-orange-950">
+                                            {{ $mueble->nombre }}
+                                        </h4>
+                                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600 border border-zinc-200">
+                                            {{ $mueble->categoria }}
+                                        </span>
+                                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                                            🏢 {{ $mueble->proveedor ?? 'Casa Tapier' }}
+                                        </span>
+                                    </div>
+                                    <div class="flex items-center gap-3 text-[11px] text-zinc-400 mt-0.5">
+                                        <span>Precio: <strong class="text-zinc-700 font-semibold">${{ number_format($precioMostrar, 2) }}</strong></span>
+                                        <span>•</span>
+                                        <span class="text-emerald-600 font-semibold">● Visible al público</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="shrink-0 ml-3">
+                                <span class="badge-status-ultima text-[11px] font-bold px-3 py-1 rounded-full {{ $estaEnUltimas ? 'bg-orange-100 text-orange-800 border border-orange-300' : 'bg-zinc-100 text-zinc-400 border border-zinc-200' }}">
+                                    {{ $estaEnUltimas ? '⚡ En Últimas Piezas' : 'Disponible general' }}
+                                </span>
+                            </div>
+                        </label>
+                    @empty
+                        <div class="py-12 text-center text-zinc-400">
+                            <p class="text-sm">No hay muebles activos al público actualmente.</p>
+                        </div>
+                    @endforelse
+                </div>
+
+                <!-- Footer del Modal con botón Guardar -->
+                <div class="bg-zinc-50 px-6 py-4 border-t border-zinc-200 flex items-center justify-between shrink-0">
+                    <p class="text-xs text-zinc-500 hidden sm:block">
+                        Al guardar, estos muebles se mostrarán de inmediato en la categoría <strong>Últimas Piezas</strong> de la tienda.
+                    </p>
+                    <div class="flex items-center gap-3 ml-auto">
+                        <button type="button" onclick="cerrarModalUltimasPiezas()" class="bg-zinc-200 hover:bg-zinc-300 text-zinc-800 font-bold text-xs px-5 py-2.5 rounded-xl transition-all cursor-pointer">
+                            Cancelar
+                        </button>
+                        <button type="submit" class="bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-xs uppercase tracking-wider px-6 py-2.5 rounded-xl shadow-md transition-all flex items-center space-x-2 cursor-pointer">
+                            <span>⚡ Guardar Selección de Últimas Piezas</span>
+                        </button>
+                    </div>
+                </div>
+            </form>
         </div>
     </div>
 @endsection

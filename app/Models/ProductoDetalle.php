@@ -38,6 +38,20 @@ class ProductoDetalle extends Model
     ];
 
     /**
+     * Limpia la caché del menú dinámico al crear, actualizar o eliminar detalles de productos.
+     */
+    protected static function booted(): void
+    {
+        static::saved(function () {
+            \App\Services\CatalogoMenuService::limpiarCache();
+        });
+
+        static::deleted(function () {
+            \App\Services\CatalogoMenuService::limpiarCache();
+        });
+    }
+
+    /**
      * Indica si el subartículo pertenece a un mueble con promoción especial seleccionada.
      */
     public function isPromoEspecial(): bool

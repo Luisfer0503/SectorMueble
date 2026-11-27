@@ -123,7 +123,7 @@
                                     @php
                                         $isCatChecked = (!$isTodas && $catActivaNorm === mb_strtolower(trim($catNombre)));
                                     @endphp
-                                    @if($count > 0 || $isCatChecked)
+                                    @if($count > 0)
                                         <label class="cat-label flex items-center space-x-3 cursor-pointer rounded-lg px-2 py-1.5 transition-colors group {{ $isCatChecked ? 'bg-amber-50 border border-amber-200/80' : 'hover:bg-zinc-50' }}">
                                             <input type="radio" name="categoria" value="{{ $catNombre }}" class="filtro-input h-3.5 w-3.5 accent-amber-800 cursor-pointer"
                                                 {{ $isCatChecked ? 'checked' : '' }}>

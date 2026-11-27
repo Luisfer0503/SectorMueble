@@ -169,18 +169,6 @@
                             {{ $primerDetalle->nombre ?? $producto->nombre }}
                         </span>
                     </div>
-                    
-                    <!-- Rating and Reviews -->
-                    <div class="flex items-center space-x-2 mt-3">
-                        <div class="flex items-center text-amber-500 font-semibold text-sm">
-                            <svg class="h-4 w-4 fill-current mr-0.5" viewBox="0 0 20 20">
-                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
-                            </svg>
-                            <span>{{ number_format($producto->calificacion, 1) }}</span>
-                        </div>
-                        <span class="text-zinc-300">|</span>
-                        <span class="text-zinc-500 text-xs">(12 valoraciones de clientes)</span>
-                    </div>
 
                     <!-- Price Section (Contado vs MSI durante campaña o Precio Regular) -->
                     @php
@@ -478,51 +466,84 @@
                 
                 <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
                     @foreach($productosRelacionados as $rel)
-                        <div class="group relative bg-white flex flex-col justify-between h-full border border-zinc-100 rounded overflow-hidden shadow-sm hover:shadow transition-shadow">
-                            <!-- Image -->
-                            <div class="relative w-full h-64 bg-zinc-100 overflow-hidden">
-                                <img src="{{ $rel->imagen_url }}" alt="{{ $rel->nombre }}" class="w-full h-full object-cover group-hover:scale-102 transition-transform duration-500">
-                                
-                                <!-- Badges -->
-                                <div class="absolute top-3 left-3 flex flex-col space-y-1 z-10">
-                                    @if($rel->isAgotado() || $rel->agotado)
-                                        <span class="bg-rose-600 text-white text-[9px] font-bold px-2 py-0.5 uppercase rounded tracking-wider shadow">🚫 Agotado</span>
-                                    @endif
-                                    @if($rel->isUltimaPieza() || $rel->ultima_pieza)
-                                        <span class="bg-orange-600 text-white text-[9px] font-bold px-2 py-0.5 uppercase rounded tracking-wider shadow">⚡ Última Pieza</span>
-                                    @endif
-                                    <span class="bg-rose-600 text-white text-[9px] font-black px-2 py-0.5 uppercase rounded tracking-wider shadow">-{{ $rel->porcentaje_descuento_contado }}% CONTADO</span>
-                                    <span class="bg-[#1E2440] text-amber-300 border border-amber-300/30 text-[8px] font-black px-1.5 py-0.5 uppercase rounded tracking-wider shadow">-{{ $rel->porcentaje_descuento_msi }}% + MSI</span>
-                                    @if($rel->destacado)
-                                        <span class="bg-amber-800 text-white text-[9px] font-bold px-2 py-0.5 uppercase rounded tracking-wider shadow">Destacado</span>
-                                    @endif
-                                </div>
+                        @php
+                            $relPromoActiva = \App\Models\Producto::isCampanaPromocionalActiva();
+                            $relTieneDescuento = $relPromoActiva || $rel->tieneDescuento();
+                            $relPrecioVenta = $relPromoActiva ? $rel->precio_contado : ($rel->tieneDescuento() ? $rel->precio_descuento : $rel->precio);
+                            $relPctDescuento = $relPromoActiva ? $rel->porcentaje_descuento_contado : $rel->porcentaje_descuento;
+                            $relAgotado = (bool)($rel->isAgotado() || $rel->agotado || $rel->stock <= 0);
+                            $relUltimaPieza = (bool)($rel->isUltimaPieza() || $rel->ultima_pieza);
+                        @endphp
+                        <div class="group relative bg-white flex flex-col justify-between h-full border border-zinc-200/80 rounded-2xl p-3.5 hover:border-zinc-300 hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1">
+                            <!-- Image Limpia (Sin badges invasivos) -->
+                            <div class="relative w-full h-64 rounded-xl bg-zinc-50 overflow-hidden">
+                                <a href="{{ route('productos.detalle', $rel->id) }}" class="block w-full h-full">
+                                    <img src="{{ $rel->imagen_url }}" alt="{{ $rel->nombre }}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                                </a>
 
-                                <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
-                                    <a href="{{ route('productos.detalle', $rel->id) }}" class="bg-white/40 backdrop-blur-md text-zinc-950 border border-white/60 text-xs font-bold px-4 py-2 rounded-full shadow-lg hover:bg-amber-800 hover:text-white hover:border-amber-800 transition-all duration-300">
-                                        Ver Detalles
-                                    </a>
-                                </div>
+                                <!-- Insignia sutil solo si es estrictamente necesario -->
+                                @if($relAgotado)
+                                    <div class="absolute top-2.5 left-2.5 z-10">
+                                        <span class="bg-zinc-900/85 backdrop-blur-xs text-white text-[9px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded shadow-xs">
+                                            Agotado
+                                        </span>
+                                    </div>
+                                @elseif($relUltimaPieza)
+                                    <div class="absolute top-2.5 left-2.5 z-10">
+                                        <span class="bg-amber-950/80 backdrop-blur-xs text-amber-100 text-[9px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded shadow-xs">
+                                            Última Pieza
+                                        </span>
+                                    </div>
+                                @endif
                             </div>
-                            <!-- Info -->
-                            <div class="p-4 flex-grow flex flex-col justify-between">
+                            <!-- Info Estilo Williams-Sonoma -->
+                            <div class="pt-3.5 flex-grow flex flex-col justify-between">
                                 <div>
-                                    <span class="text-[9px] text-zinc-400 font-bold uppercase tracking-wider">{{ $rel->categoria }}</span>
-                                    <h3 class="text-sm font-semibold text-zinc-950 mt-1">
-                                        <a href="{{ route('productos.detalle', $rel->id) }}" class="hover:text-amber-800 transition-colors">
+                                    <span class="text-[10px] sm:text-[11px] font-semibold text-zinc-500 uppercase tracking-widest block mb-1">{{ $rel->categoria }}</span>
+                                    <h3 class="text-sm sm:text-[15px] font-medium text-zinc-900 leading-snug line-clamp-2 min-h-[2.5rem]">
+                                        <a href="{{ route('productos.detalle', $rel->id) }}" class="hover:text-amber-850 transition-colors">
                                             {{ $rel->nombre }}
                                         </a>
                                     </h3>
-                                </div>
-                                <div class="flex items-center justify-between mt-4">
-                                    <div class="flex flex-col">
-                                        <div class="flex items-center space-x-1.5 leading-tight">
-                                            <span class="text-xs text-zinc-400 line-through font-sans">$ {{ number_format($rel->precio, 2, '.', ',') }}</span>
-                                            <span class="text-xs font-black text-rose-600 font-sans">(-{{ $rel->porcentaje_descuento_contado }}%)</span>
-                                        </div>
-                                        <span class="text-sm font-extrabold text-emerald-800 font-sans">$ {{ number_format($rel->precio_contado, 2, '.', ',') }}</span>
-                                        <span class="text-[10px] text-amber-900 font-bold mt-0.5">o 12 MSI de $ {{ number_format($rel->getMensualidadMsi(12), 2, '.', ',') }}</span>
+
+                                    <!-- Precios estilo Williams-Sonoma: Rojo elegante + precio tachado en gris -->
+                                    <div class="mt-2.5">
+                                        @if($relTieneDescuento)
+                                            <div class="flex items-baseline flex-wrap gap-x-2">
+                                                <span class="text-base font-bold text-red-700 font-sans tracking-tight">
+                                                    $ {{ number_format($relPrecioVenta, 2, '.', ',') }}
+                                                </span>
+                                                <span class="text-xs text-zinc-400 line-through font-normal font-sans">
+                                                    $ {{ number_format($rel->precio, 2, '.', ',') }}
+                                                </span>
+                                                @if($relPctDescuento > 0)
+                                                    <span class="text-xs font-semibold text-red-700 font-sans">
+                                                        (-{{ $relPctDescuento }}%)
+                                                    </span>
+                                                @endif
+                                            </div>
+                                            @if($relPromoActiva)
+                                                <p class="text-[11px] text-zinc-500 mt-0.5 font-sans">
+                                                    o 12 MSI de <strong class="font-semibold text-zinc-700">$ {{ number_format($rel->getMensualidadMsi(12), 2, '.', ',') }}</strong>
+                                                </p>
+                                            @endif
+                                        @else
+                                            <div class="flex items-baseline">
+                                                <span class="text-base font-bold text-zinc-900 font-sans tracking-tight">
+                                                    $ {{ number_format($rel->precio, 2, '.', ',') }}
+                                                </span>
+                                            </div>
+                                        @endif
                                     </div>
+                                </div>
+
+                                <div class="mt-4 pt-3 border-t border-zinc-100 flex items-center justify-between">
+                                    <a href="{{ route('productos.detalle', $rel->id) }}" class="text-xs font-semibold text-zinc-600 hover:text-amber-850 transition-colors inline-flex items-center gap-1">
+                                        <span>Ver detalle</span>
+                                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                                        </svg>
+                                    </a>
                                 </div>
                             </div>
                         </div>

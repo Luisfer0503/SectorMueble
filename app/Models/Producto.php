@@ -49,6 +49,20 @@ class Producto extends Model
     ];
 
     /**
+     * Limpia la caché del menú dinámico al crear, actualizar o eliminar productos.
+     */
+    protected static function booted(): void
+    {
+        static::saved(function () {
+            \App\Services\CatalogoMenuService::limpiarCache();
+        });
+
+        static::deleted(function () {
+            \App\Services\CatalogoMenuService::limpiarCache();
+        });
+    }
+
+    /**
      * Scope para filtrar únicamente productos activos para la tienda pública.
      */
     public function scopeActivo($query)

@@ -231,6 +231,7 @@
 
             <div class="mt-14 grid grid-cols-1 md:grid-cols-3 gap-6">
                 <!-- Salas -->
+                @if(!empty($navMenuCategorias['salas']['visible']))
                 <a href="{{ route('catalogo', ['categoria' => 'Salas']) }}" class="group relative h-84 rounded-3xl overflow-hidden shadow-md hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-1.5">
                     <img src="{{ asset('SALAS.png') }}" alt="Salas" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent"></div>
@@ -242,8 +243,10 @@
                         </span>
                     </div>
                 </a>
+                @endif
 
                 <!-- Recámaras -->
+                @if(!empty($navMenuCategorias['recamaras']['visible']))
                 <a href="{{ route('catalogo', ['categoria' => 'Dormitorio']) }}" class="group relative h-84 rounded-3xl overflow-hidden shadow-md hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-1.5">
                     <img src="{{ asset('recamara.png') }}" alt="Recámaras" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent"></div>
@@ -255,8 +258,10 @@
                         </span>
                     </div>
                 </a>
+                @endif
 
                 <!-- Comedor -->
+                @if(!empty($navMenuCategorias['comedor']['visible']))
                 <a href="{{ route('catalogo', ['categoria' => 'Comedor']) }}" class="group relative h-84 rounded-3xl overflow-hidden shadow-md hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-1.5">
                     <img src="{{ asset('Comedor.png') }}" alt="Comedor" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent"></div>
@@ -268,6 +273,7 @@
                         </span>
                     </div>
                 </a>
+                @endif
             </div>
         </div>
     </div>
@@ -395,113 +401,109 @@
                     <button type="button" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold transition-all bg-zinc-100 hover:bg-[#FAF3E0] text-zinc-700 hover:text-[#74563C] border border-zinc-200/80" data-category="Comedor">
                         Comedor
                     </button>
+                    <button type="button" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold transition-all bg-zinc-100 hover:bg-[#FAF3E0] text-zinc-700 hover:text-[#74563C] border border-zinc-200/80" data-category="Últimas Piezas">
+                        Últimas Piezas
+                    </button>
                 </div>
             </div>
 
-            <!-- Products Grid con Tarjetas Rediseñadas de Alta Gama -->
+            <!-- Products Grid con Tarjetas Rediseñadas Estilo Minimalista Williams-Sonoma -->
             <div class="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
                 @foreach($productosDestacados as $producto)
-                    <div class="product-item group relative bg-white border border-zinc-200/90 rounded-3xl p-3.5 flex flex-col justify-between h-full hover:border-[#88674B]/40 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1.5" data-cat="{{ $producto->categoria }}">
+                    @php
+                        $esUltimaPiezaProd = (bool)($producto->isUltimaPieza() || $producto->ultima_pieza || $producto->categoria === 'Últimas Piezas');
+                        $destAgotado = (bool)($producto->isAgotado() || $producto->agotado || $producto->stock <= 0);
+                        $tieneDescuento = $promoActivaInicio || $producto->tieneDescuento();
+                        $precioVenta = $promoActivaInicio ? $producto->precio_contado : ($producto->tieneDescuento() ? $producto->precio_descuento : $producto->precio);
+                        $pctDescuento = $promoActivaInicio ? $producto->porcentaje_descuento_contado : $producto->porcentaje_descuento;
+                    @endphp
+                    <div class="product-item group relative bg-white border border-zinc-200/80 rounded-2xl p-3.5 flex flex-col justify-between h-full hover:border-zinc-300 hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1" data-cat="{{ $producto->categoria }}" data-ultima="{{ $esUltimaPiezaProd ? '1' : '0' }}">
                         
-                        <!-- Img Container con Aspecto Proporcional -->
-                        <div class="relative w-full h-72 sm:h-80 rounded-2xl bg-zinc-100 overflow-hidden">
-                            <!-- Foto 1 (Principal) -->
-                            <img id="img-prod-dest-{{ $producto->id }}" src="{{ $producto->imagen_url }}" alt="{{ $producto->nombre }}" class="w-full h-full object-cover group-hover:scale-108 transition-transform duration-700 ease-out">
-                            
-                            <!-- Foto 2 (Secundaria en Hover) -->
-                            @if($producto->imagen_secundaria_url)
-                                <img id="sec-img-prod-dest-{{ $producto->id }}" src="{{ $producto->imagen_secundaria_url }}" alt="{{ $producto->nombre }} (Vista alternativa)" class="absolute inset-0 w-full h-full object-cover opacity-0 group-hover:opacity-100 group-hover:scale-108 transition-all duration-700 ease-out">
-                            @endif
-                            
-                            <!-- Insignias / Badges -->
-                            <div class="absolute top-3 left-3 flex flex-col space-y-1.5 z-10">
-                                @if($producto->isAgotado() || $producto->agotado)
-                                    <span class="bg-rose-600 text-white text-[10px] font-extrabold px-2.5 py-1 uppercase rounded-lg tracking-wider shadow-md">🚫 AGOTADO</span>
+                        <!-- Contenedor de Imagen Limpio (Sin badges invasivos para visualizar el producto) -->
+                        <div class="relative w-full h-72 sm:h-80 rounded-xl bg-zinc-50 overflow-hidden">
+                            <a href="{{ route('productos.detalle', $producto->id) }}" class="block w-full h-full">
+                                <!-- Foto 1 (Principal) -->
+                                <img id="img-prod-dest-{{ $producto->id }}" src="{{ $producto->imagen_url }}" alt="{{ $producto->nombre }}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out">
+                                
+                                <!-- Foto 2 (Secundaria en Hover) -->
+                                @if($producto->imagen_secundaria_url)
+                                    <img id="sec-img-prod-dest-{{ $producto->id }}" src="{{ $producto->imagen_secundaria_url }}" alt="{{ $producto->nombre }} (Vista alternativa)" loading="lazy" class="absolute inset-0 w-full h-full object-cover opacity-0 group-hover:opacity-100 group-hover:scale-105 transition-all duration-700 ease-out">
                                 @endif
-                                @if($producto->isUltimaPieza() || $producto->ultima_pieza)
-                                    <span class="bg-orange-600 text-white text-[10px] font-extrabold px-2.5 py-1 uppercase rounded-lg tracking-wider shadow-md">⚡ ÚLTIMA PIEZA</span>
-                                @endif
-                                @if($producto->modelo_3d_url)
-                                    <span class="bg-[#FAF3E0] text-[#74563C] border border-[#E6D7C3] text-[10px] font-extrabold px-2.5 py-1 uppercase rounded-lg tracking-wider shadow-md flex items-center space-x-1">
-                                        <span> 3D DISPONIBLE</span>
-                                    </span>
-                                @endif
-                                @if($promoActivaInicio)
-                                    {{-- Badges Promocionales Contado y MSI --}}
-                                    <span class="bg-rose-600 text-white text-[10px] font-black px-2.5 py-1 uppercase rounded-lg tracking-wider shadow-md">-{{ $producto->porcentaje_descuento_contado }}% CONTADO</span>
-                                    <span class="bg-[#1E2440] text-white border border-white/20 text-[10px] font-black px-2.5 py-1 uppercase rounded-lg tracking-wider shadow-md">-{{ $producto->porcentaje_descuento_msi }}% + MSI (3,6,9,12)</span>
-                                @elseif($producto->tieneDescuento())
-                                    <span class="bg-rose-600 text-white text-[10px] font-extrabold px-2.5 py-1 uppercase rounded-lg tracking-wider shadow-md">-{{ $producto->porcentaje_descuento }}% OFERTA</span>
-                                @endif
-                                <span class="bg-[#88674B] text-white text-[10px] font-extrabold px-2.5 py-1 uppercase rounded-lg tracking-wider shadow-md">Destacado</span>
-                                @if(!$producto->isAgotado() && $producto->stock <= 5)
-                                    <span class="bg-zinc-900 text-white text-[10px] font-extrabold px-2.5 py-1 uppercase rounded-lg tracking-wider shadow-md">Últimas {{ $producto->stock }} unid.</span>
-                                @endif
-                            </div>
-
-                            <!-- Botón Ver Detalles (Arriba a la Derecha) -->
-                            <a href="{{ route('productos.detalle', $producto->id) }}" class="absolute top-3 right-3 z-20 bg-white/90 hover:bg-[#88674B] text-zinc-900 hover:text-white backdrop-blur-md border border-white/70 text-[11px] font-bold px-3.5 py-1.5 rounded-full shadow-lg transition-all duration-300 flex items-center space-x-1 hover:scale-105">
-                                <span>Ver Detalles</span>
-                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
-                                </svg>
                             </a>
+
+                            <!-- Insignia sutil solo si es estrictamente necesario -->
+                            @if($destAgotado)
+                                <div class="absolute top-2.5 left-2.5 z-10">
+                                    <span class="bg-zinc-900/85 backdrop-blur-xs text-white text-[9px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded shadow-xs">
+                                        Agotado
+                                    </span>
+                                </div>
+                            @elseif($esUltimaPiezaProd)
+                                <div class="absolute top-2.5 left-2.5 z-10">
+                                    <span class="bg-amber-950/80 backdrop-blur-xs text-amber-100 text-[9px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded shadow-xs">
+                                        Última Pieza
+                                    </span>
+                                </div>
+                            @endif
                         </div>
 
-                        <!-- Información del producto -->
-                        <div class="p-3 flex-grow flex flex-col justify-between mt-2">
+                        <!-- Información del producto (Estilo Minimalista Williams-Sonoma) -->
+                        <div class="pt-3.5 flex-grow flex flex-col justify-between">
                             <div>
-                                <span class="text-[11px] font-bold text-[#88674B] uppercase tracking-widest">{{ $producto->categoria }}</span>
-                                <h3 class="text-base font-bold text-zinc-950 mt-1 line-clamp-1">
-                                    <a href="{{ route('productos.detalle', $producto->id) }}" class="hover:text-[#88674B] transition-colors">
+                                <!-- Categoría estilo Williams-Sonoma -->
+                                <span class="text-[11px] font-semibold text-zinc-500 uppercase tracking-widest block mb-1">
+                                    {{ $producto->categoria }}
+                                </span>
+
+                                <!-- Nombre del producto -->
+                                <h3 class="text-sm sm:text-base font-normal sm:font-medium text-zinc-900 leading-snug line-clamp-2 min-h-[2.5rem]">
+                                    <a href="{{ route('productos.detalle', $producto->id) }}" class="hover:text-amber-850 transition-colors">
                                         {{ $producto->nombre }}
                                     </a>
                                 </h3>
-                                
-                                <!-- Calificación -->
-                                <div class="flex items-center space-x-1.5 mt-2">
-                                    <div class="flex text-[#C49A6C] text-xs">
-                                        <svg class="h-4 w-4 fill-current text-[#C49A6C]" viewBox="0 0 20 20">
-                                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
-                                        </svg>
-                                    </div>
-                                    <span class="text-xs font-bold text-zinc-800">{{ number_format($producto->calificacion, 1) }}</span>
-                                    <span class="text-xs text-zinc-400 font-medium">(Cliente verificado)</span>
-                                </div>
 
-
-                            </div>
-                            
-                            <!-- Precio y Botón de Carrito -->
-                            <div class="flex items-center justify-between mt-5 pt-3 border-t border-zinc-100">
-                                <div class="flex flex-col">
-                                    @if($promoActivaInicio)
-                                        <div class="flex items-center space-x-1.5 leading-tight">
-                                            <span class="text-xs text-zinc-400 line-through font-sans">$ {{ number_format($producto->precio, 2, '.', ',') }}</span>
-                                            <span class="text-xs font-black text-rose-600 font-sans">(-{{ $producto->porcentaje_descuento_contado }}%)</span>
+                                <!-- Precios estilo Williams-Sonoma: Rojo elegante para oferta + precio tachado en gris -->
+                                <div class="mt-2.5">
+                                    @if($tieneDescuento)
+                                        <div class="flex items-baseline flex-wrap gap-x-2">
+                                            <span class="text-base sm:text-lg font-bold text-red-700 font-sans tracking-tight">
+                                                $ {{ number_format($precioVenta, 2, '.', ',') }}
+                                            </span>
+                                            <span class="text-xs sm:text-sm text-zinc-400 line-through font-normal font-sans">
+                                                $ {{ number_format($producto->precio, 2, '.', ',') }}
+                                            </span>
+                                            @if($pctDescuento > 0)
+                                                <span class="text-xs font-semibold text-red-700 font-sans">
+                                                    (-{{ $pctDescuento }}%)
+                                                </span>
+                                            @endif
                                         </div>
-                                        <span class="text-lg font-extrabold text-[#74563C] font-sans">$ {{ number_format($producto->precio_contado, 2, '.', ',') }} <span class="text-xs font-normal text-zinc-500">MXN</span></span>
-                                        <span class="text-[11px] font-bold text-amber-900 mt-0.5">o 12 MSI de $ {{ number_format($producto->getMensualidadMsi(12), 2, '.', ',') }} <span class="text-[9px] text-zinc-500">(-{{ $producto->porcentaje_descuento_msi }}%)</span></span>
-                                    @else
-                                        @if($producto->tieneDescuento())
-                                            <div class="flex items-center space-x-1.5 leading-tight">
-                                                <span class="text-xs text-zinc-400 line-through font-sans">$ {{ number_format($producto->precio, 2, '.', ',') }}</span>
-                                                <span class="text-xs font-bold text-rose-600 font-sans">(-{{ $producto->porcentaje_descuento }}%)</span>
-                                            </div>
-                                            <span class="text-lg font-extrabold text-[#74563C] font-sans">$ {{ number_format($producto->precio_descuento, 2, '.', ',') }} <span class="text-xs font-normal text-zinc-500">MXN</span></span>
-                                        @else
-                                            <span class="text-lg font-extrabold text-zinc-950 font-sans">$ {{ number_format($producto->precio, 2, '.', ',') }} <span class="text-xs font-normal text-zinc-500">MXN</span></span>
+                                        @if($promoActivaInicio)
+                                            <p class="text-[11px] text-zinc-500 mt-0.5 font-sans">
+                                                o 12 MSI de <strong class="font-semibold text-zinc-700">$ {{ number_format($producto->getMensualidadMsi(12), 2, '.', ',') }}</strong>
+                                            </p>
                                         @endif
+                                    @else
+                                        <div class="flex items-baseline">
+                                            <span class="text-base sm:text-lg font-bold text-zinc-900 font-sans tracking-tight">
+                                                $ {{ number_format($producto->precio, 2, '.', ',') }}
+                                            </span>
+                                        </div>
                                     @endif
                                 </div>
-                                
-                                @php
-                                    $destAgotado = $producto->isAgotado() || $producto->agotado;
-                                @endphp
+                            </div>
+
+                            <!-- Botón de Acción Sutil / Añadir -->
+                            <div class="mt-4 pt-3 border-t border-zinc-100 flex items-center justify-between">
+                                <a href="{{ route('productos.detalle', $producto->id) }}" class="text-xs font-semibold text-zinc-600 hover:text-amber-850 transition-colors inline-flex items-center gap-1">
+                                    <span>Ver producto</span>
+                                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                                    </svg>
+                                </a>
+
                                 @if($destAgotado)
-                                    <button type="button" disabled class="px-3.5 py-2.5 bg-zinc-200 text-zinc-400 rounded-2xl cursor-not-allowed text-xs font-bold pointer-events-none">
-                                        Agotado
-                                    </button>
+                                    <span class="text-xs text-zinc-400 font-medium">No disponible</span>
                                 @else
                                     <form
                                         id="form-add-dest-{{ $producto->id }}"
@@ -512,8 +514,8 @@
                                         onsubmit="return window.SM && window.SM.agregarCarrito(event, this)">
                                         @csrf
                                         <input type="hidden" name="subarticulo_id" value="{{ $producto->detalles ? optional($producto->detalles->where('activo', true)->first())->id : '' }}">
-                                        <button type="submit" aria-label="Añadir {{ $producto->nombre }} al carrito" class="p-3 bg-[#FAF3E0] hover:bg-[#88674B] text-[#74563C] hover:text-white rounded-2xl border border-[#E6D7C3] hover:border-transparent transition-all duration-300 shadow-sm hover:shadow-md">
-                                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <button type="submit" aria-label="Añadir {{ $producto->nombre }} al carrito" class="w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-900 text-zinc-700 hover:text-white flex items-center justify-center transition-all duration-200" title="Añadir al carrito">
+                                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                                             </svg>
                                         </button>
@@ -883,11 +885,13 @@
 
                     productItems.forEach(item => {
                         const itemCat = item.getAttribute('data-cat');
+                        const isUltima = item.getAttribute('data-ultima') === '1';
                         const isMatch = (category === 'todos') ||
                                         (category === itemCat) ||
                                         (category === 'Salas' && itemCat === 'Salas') ||
                                         (category === 'Dormitorio' && (itemCat === 'Recámaras' || itemCat === 'Dormitorio')) ||
-                                        (category === 'Comedor' && itemCat === 'Comedor');
+                                        (category === 'Comedor' && itemCat === 'Comedor') ||
+                                        (category === 'Últimas Piezas' && (isUltima || itemCat === 'Últimas Piezas'));
 
                         if (isMatch) {
                             item.style.display = 'flex';

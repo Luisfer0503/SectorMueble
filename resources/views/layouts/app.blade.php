@@ -274,104 +274,128 @@
                 
                 <!-- Categorías (Izquierda) -->
                 <nav class="flex items-center space-x-8">
-                    <!-- SALA con Submenú Desplegable Estilo Marca -->
+                    @php
+                        $menuSalas = $navMenuCategorias['salas'] ?? null;
+                        $menuRecamaras = $navMenuCategorias['recamaras'] ?? null;
+                        $menuComedor = $navMenuCategorias['comedor'] ?? null;
+                        $menuUltimas = $navMenuCategorias['ultimas_piezas'] ?? null;
+                        $menuOtras = $navMenuCategorias['otras'] ?? [];
+                    @endphp
+
+                    <!-- 1. SALA con Submenú Desplegable Estilo Marca (Solo si tiene artículos asignados) -->
+                    @if(!empty($menuSalas['visible']))
                     <div class="relative group">
-                        <a href="{{ route('catalogo', ['categoria' => 'Salas']) }}" class="flex items-center space-x-1.5 text-xs font-bold uppercase tracking-wider text-zinc-800 hover:text-[#88674B] py-1 transition-colors cursor-pointer">
-                            <span>Sala</span>
+                        <a href="{{ route('catalogo', ['categoria' => $menuSalas['categoria']]) }}" class="flex items-center space-x-1.5 text-xs font-bold uppercase tracking-wider text-zinc-800 hover:text-[#88674B] py-1 transition-colors cursor-pointer">
+                            <span>{{ $menuSalas['nombre'] }}</span>
+                            @if(!empty($menuSalas['subcategorias']) && count($menuSalas['subcategorias']) > 0)
                             <svg class="w-3.5 h-3.5 text-zinc-500 group-hover:text-[#88674B] transition-transform group-hover:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                             </svg>
+                            @endif
                         </a>
                         
+                        @if(!empty($menuSalas['subcategorias']) && count($menuSalas['subcategorias']) > 0)
                         <!-- Submenú flotante compacto -->
                         <div class="absolute top-full left-0 mt-1.5 w-64 bg-[#2B241A] text-[#FAF3E0] rounded-2xl shadow-2xl border border-[#88674B]/40 p-3 space-y-1 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-all duration-200 z-50 transform group-hover:translate-y-0 translate-y-2 before:absolute before:-top-3 before:left-0 before:w-full before:h-3 before:content-['']">
                             <!-- Opción para Ver Todos los productos de esta categoría -->
-                            <a href="{{ route('catalogo', ['categoria' => 'Salas']) }}" class="flex items-center justify-between px-3 py-2 text-xs font-extrabold text-white bg-[#88674B]/60 hover:bg-[#88674B] rounded-xl transition-colors mb-2 border border-[#88674B] shadow-xs">
-                                <span>Ver todo en Sala</span>
+                            <a href="{{ route('catalogo', ['categoria' => $menuSalas['categoria']]) }}" class="flex items-center justify-between px-3 py-2 text-xs font-extrabold text-white bg-[#88674B]/60 hover:bg-[#88674B] rounded-xl transition-colors mb-2 border border-[#88674B] shadow-xs">
+                                <span>Ver todo en {{ $menuSalas['nombre'] }}</span>
                                 <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                                 </svg>
                             </a>
-                            <a href="{{ route('catalogo', ['categoria' => 'Salas', 'buscar' => 'Sofá']) }}" class="flex items-center space-x-2 px-3 py-2 text-xs font-semibold rounded-xl hover:bg-[#88674B]/40 hover:text-[#FAF3E0] transition-colors">
+                            @foreach($menuSalas['subcategorias'] as $sub)
+                            <a href="{{ route('catalogo', array_filter(['categoria' => $sub['categoria'], 'buscar' => $sub['buscar'] ?? null])) }}" class="flex items-center space-x-2 px-3 py-2 text-xs font-semibold rounded-xl hover:bg-[#88674B]/40 hover:text-[#FAF3E0] transition-colors">
                                 <span class="text-[#C49A6C] font-bold">•</span>
-                                <span>Sofás y salas modulares</span>
+                                <span>{{ $sub['nombre'] }}</span>
                             </a>
-                            <a href="{{ route('catalogo', ['categoria' => 'Salas', 'buscar' => 'Mesa']) }}" class="flex items-center space-x-2 px-3 py-2 text-xs font-semibold rounded-xl hover:bg-[#88674B]/40 hover:text-[#FAF3E0] transition-colors">
-                                <span class="text-[#C49A6C] font-bold">•</span>
-                                <span>Mesas de centro y laterales</span>
-                            </a>
-                            <a href="{{ route('catalogo', ['categoria' => 'Salas', 'buscar' => 'Sillón']) }}" class="flex items-center space-x-2 px-3 py-2 text-xs font-semibold rounded-xl hover:bg-[#88674B]/40 hover:text-[#FAF3E0] transition-colors">
-                                <span class="text-[#C49A6C] font-bold">•</span>
-                                <span>Sillones</span>
-                            </a>
-                            <a href="{{ route('catalogo', ['categoria' => 'Salas', 'buscar' => 'Credenza']) }}" class="flex items-center space-x-2 px-3 py-2 text-xs font-semibold rounded-xl hover:bg-[#88674B]/40 hover:text-[#FAF3E0] transition-colors">
-                                <span class="text-[#C49A6C] font-bold">•</span>
-                                <span>Credenzas</span>
-                            </a>
+                            @endforeach
                         </div>
+                        @endif
                     </div>
+                    @endif
 
-                    <!-- RECÁMARA con Submenú Desplegable Estilo Marca -->
+                    <!-- 2. RECÁMARA con Submenú Desplegable Estilo Marca (Solo si tiene artículos asignados) -->
+                    @if(!empty($menuRecamaras['visible']))
                     <div class="relative group">
-                        <a href="{{ route('catalogo', ['categoria' => 'Dormitorio']) }}" class="flex items-center space-x-1.5 text-xs font-bold uppercase tracking-wider text-zinc-800 hover:text-[#88674B] py-1 transition-colors cursor-pointer">
-                            <span>Recámara</span>
+                        <a href="{{ route('catalogo', ['categoria' => $menuRecamaras['categoria']]) }}" class="flex items-center space-x-1.5 text-xs font-bold uppercase tracking-wider text-zinc-800 hover:text-[#88674B] py-1 transition-colors cursor-pointer">
+                            <span>{{ $menuRecamaras['nombre'] }}</span>
+                            @if(!empty($menuRecamaras['subcategorias']) && count($menuRecamaras['subcategorias']) > 0)
                             <svg class="w-3.5 h-3.5 text-zinc-500 group-hover:text-[#88674B] transition-transform group-hover:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                             </svg>
+                            @endif
                         </a>
 
+                        @if(!empty($menuRecamaras['subcategorias']) && count($menuRecamaras['subcategorias']) > 0)
                         <div class="absolute top-full left-0 mt-1.5 w-60 bg-[#2B241A] text-[#FAF3E0] rounded-2xl shadow-2xl border border-[#88674B]/40 p-3 space-y-1 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-all duration-200 z-50 transform group-hover:translate-y-0 translate-y-2 before:absolute before:-top-3 before:left-0 before:w-full before:h-3 before:content-['']">
                             <!-- Opción para Ver Todos los productos de esta categoría -->
-                            <a href="{{ route('catalogo', ['categoria' => 'Dormitorio']) }}" class="flex items-center justify-between px-3 py-2 text-xs font-extrabold text-white bg-[#88674B]/60 hover:bg-[#88674B] rounded-xl transition-colors mb-2 border border-[#88674B] shadow-xs">
-                                <span>Ver todo en Recámara</span>
+                            <a href="{{ route('catalogo', ['categoria' => $menuRecamaras['categoria']]) }}" class="flex items-center justify-between px-3 py-2 text-xs font-extrabold text-white bg-[#88674B]/60 hover:bg-[#88674B] rounded-xl transition-colors mb-2 border border-[#88674B] shadow-xs">
+                                <span>Ver todo en {{ $menuRecamaras['nombre'] }}</span>
                                 <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                                 </svg>
                             </a>
-                            <a href="{{ route('catalogo', ['categoria' => 'Dormitorio', 'buscar' => 'Base']) }}" class="flex items-center space-x-2 px-3 py-2 text-xs font-semibold rounded-xl hover:bg-[#88674B]/40 hover:text-[#FAF3E0] transition-colors">
+                            @foreach($menuRecamaras['subcategorias'] as $sub)
+                            <a href="{{ route('catalogo', array_filter(['categoria' => $sub['categoria'], 'buscar' => $sub['buscar'] ?? null])) }}" class="flex items-center space-x-2 px-3 py-2 text-xs font-semibold rounded-xl hover:bg-[#88674B]/40 hover:text-[#FAF3E0] transition-colors">
                                 <span class="text-[#C49A6C] font-bold">•</span>
-                                <span>Camas</span>
+                                <span>{{ $sub['nombre'] }}</span>
                             </a>
-                            <a href="{{ route('catalogo', ['categoria' => 'Dormitorio', 'buscar' => 'Buró']) }}" class="flex items-center space-x-2 px-3 py-2 text-xs font-semibold rounded-xl hover:bg-[#88674B]/40 hover:text-[#FAF3E0] transition-colors">
-                                <span class="text-[#C49A6C] font-bold">•</span>
-                                <span>Burós</span>
-                            </a>
-                            <a href="{{ route('catalogo', ['categoria' => 'Dormitorio', 'buscar' => 'Diván']) }}" class="flex items-center space-x-2 px-3 py-2 text-xs font-semibold rounded-xl hover:bg-[#88674B]/40 hover:text-[#FAF3E0] transition-colors">
-                                <span class="text-[#C49A6C] font-bold">•</span>
-                                <span>Divanes</span>
-                            </a>
+                            @endforeach
                         </div>
+                        @endif
                     </div>
+                    @endif
 
-                    <!-- COMEDOR con Submenú Desplegable Estilo Marca -->
+                    <!-- 3. COMEDOR con Submenú Desplegable Estilo Marca (Solo si tiene artículos asignados) -->
+                    @if(!empty($menuComedor['visible']))
                     <div class="relative group">
-                        <a href="{{ route('catalogo', ['categoria' => 'Comedor']) }}" class="flex items-center space-x-1.5 text-xs font-bold uppercase tracking-wider text-zinc-800 hover:text-[#88674B] py-1 transition-colors cursor-pointer">
-                            <span>Comedor</span>
+                        <a href="{{ route('catalogo', ['categoria' => $menuComedor['categoria']]) }}" class="flex items-center space-x-1.5 text-xs font-bold uppercase tracking-wider text-zinc-800 hover:text-[#88674B] py-1 transition-colors cursor-pointer">
+                            <span>{{ $menuComedor['nombre'] }}</span>
+                            @if(!empty($menuComedor['subcategorias']) && count($menuComedor['subcategorias']) > 0)
                             <svg class="w-3.5 h-3.5 text-zinc-500 group-hover:text-[#88674B] transition-transform group-hover:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                             </svg>
+                            @endif
                         </a>
 
+                        @if(!empty($menuComedor['subcategorias']) && count($menuComedor['subcategorias']) > 0)
                         <div class="absolute top-full left-0 mt-1.5 w-56 bg-[#2B241A] text-[#FAF3E0] rounded-2xl shadow-2xl border border-[#88674B]/40 p-3 space-y-1 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-all duration-200 z-50 transform group-hover:translate-y-0 translate-y-2 before:absolute before:-top-3 before:left-0 before:w-full before:h-3 before:content-['']">
                             <!-- Opción para Ver Todos los productos de esta categoría -->
-                            <a href="{{ route('catalogo', ['categoria' => 'Comedor']) }}" class="flex items-center justify-between px-3 py-2 text-xs font-extrabold text-white bg-[#88674B]/60 hover:bg-[#88674B] rounded-xl transition-colors mb-2 border border-[#88674B] shadow-xs">
-                                <span>Ver todo en Comedor</span>
+                            <a href="{{ route('catalogo', ['categoria' => $menuComedor['categoria']]) }}" class="flex items-center justify-between px-3 py-2 text-xs font-extrabold text-white bg-[#88674B]/60 hover:bg-[#88674B] rounded-xl transition-colors mb-2 border border-[#88674B] shadow-xs">
+                                <span>Ver todo en {{ $menuComedor['nombre'] }}</span>
                                 <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                                 </svg>
                             </a>
-                            <a href="{{ route('catalogo', ['categoria' => 'Sillas y Bancos']) }}" class="flex items-center space-x-2 px-3 py-2 text-xs font-semibold rounded-xl hover:bg-[#88674B]/40 hover:text-[#FAF3E0] transition-colors">
+                            @foreach($menuComedor['subcategorias'] as $sub)
+                            <a href="{{ route('catalogo', array_filter(['categoria' => $sub['categoria'], 'buscar' => $sub['buscar'] ?? null])) }}" class="flex items-center space-x-2 px-3 py-2 text-xs font-semibold rounded-xl hover:bg-[#88674B]/40 hover:text-[#FAF3E0] transition-colors">
                                 <span class="text-[#C49A6C] font-bold">•</span>
-                                <span>Sillas</span>
+                                <span>{{ $sub['nombre'] }}</span>
                             </a>
-                            <a href="{{ route('catalogo', ['categoria' => 'Comedor', 'buscar' => 'Mesa']) }}" class="flex items-center space-x-2 px-3 py-2 text-xs font-semibold rounded-xl hover:bg-[#88674B]/40 hover:text-[#FAF3E0] transition-colors">
-                                <span class="text-[#C49A6C] font-bold">•</span>
-                                <span>Mesas</span>
-                            </a>
+                            @endforeach
                         </div>
+                        @endif
                     </div>
+                    @endif
 
-                    <!-- CATÁLOGO COMPLETO -->
+                    <!-- OTRAS CATEGORÍAS (Si existen artículos asignados en oficina, exterior, etc.) -->
+                    @foreach($menuOtras as $otraCat)
+                        @if(!empty($otraCat['visible']))
+                        <a href="{{ route('catalogo', ['categoria' => $otraCat['categoria']]) }}" class="text-xs font-bold uppercase tracking-wider text-zinc-800 hover:text-[#88674B] py-1 transition-colors">
+                            {{ $otraCat['nombre'] }}
+                        </a>
+                        @endif
+                    @endforeach
+
+                    <!-- 4. ÚLTIMAS PIEZAS (Solo si tiene artículos asignados) -->
+                    @if(!empty($menuUltimas['visible']))
+                    <a href="{{ route('catalogo', ['categoria' => 'Últimas Piezas']) }}" class="text-xs font-bold uppercase tracking-wider text-zinc-800 hover:text-[#88674B] py-1 transition-colors">
+                        Últimas Piezas
+                    </a>
+                    @endif
+
+                    <!-- 5. CATÁLOGO COMPLETO -->
                     <a href="{{ route('catalogo') }}" class="text-xs font-bold uppercase tracking-wider text-zinc-800 hover:text-[#88674B] py-1 transition-colors">
                         Catálogo Completo
                     </a>
@@ -410,97 +434,138 @@
             <!-- Lista Vertical de Categorías con Acordeón Desplegable Exclusivo -->
             <div class="space-y-2 py-1" id="mobile-accordion-group">
                 
-                <!-- 1. SALAS -->
+                <!-- 1. SALAS (Solo si tiene artículos asignados) -->
+                @if(!empty($menuSalas['visible']))
                 <div class="border border-white/20 rounded-2xl overflow-hidden bg-black/15 transition-all">
+                    @if(!empty($menuSalas['subcategorias']) && count($menuSalas['subcategorias']) > 0)
                     <button type="button" onclick="toggleMobileAccordion('salas')" class="w-full flex items-center justify-between p-3.5 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-white/10 transition-colors cursor-pointer">
-                        <span>Salas</span>
+                        <span>{{ $menuSalas['nombre_plural'] }}</span>
                         <svg id="acc-icon-salas" class="w-4 h-4 text-white/80 transition-transform duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                         </svg>
                     </button>
                     <div id="acc-content-salas" class="hidden bg-black/25 px-3 py-2 space-y-1.5 border-t border-white/10">
-                        <a href="{{ route('catalogo', ['categoria' => 'Salas']) }}" class="flex items-center justify-between px-3 py-2 text-xs font-bold text-white bg-[#88674B]/80 hover:bg-[#88674B] rounded-xl transition-colors border border-white/20 shadow-xs">
-                            <span>Ver todo en Salas</span>
+                        <a href="{{ route('catalogo', ['categoria' => $menuSalas['categoria']]) }}" class="flex items-center justify-between px-3 py-2 text-xs font-bold text-white bg-[#88674B]/80 hover:bg-[#88674B] rounded-xl transition-colors border border-white/20 shadow-xs">
+                            <span>Ver todo en {{ $menuSalas['nombre_plural'] }}</span>
                             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                             </svg>
                         </a>
-                        <a href="{{ route('catalogo', ['categoria' => 'Salas', 'buscar' => 'Sofá']) }}" class="flex items-center space-x-2 px-3 py-1.5 text-xs text-white/90 hover:text-white transition-colors">
+                        @foreach($menuSalas['subcategorias'] as $sub)
+                        <a href="{{ route('catalogo', array_filter(['categoria' => $sub['categoria'], 'buscar' => $sub['buscar'] ?? null])) }}" class="flex items-center space-x-2 px-3 py-1.5 text-xs text-white/90 hover:text-white transition-colors">
                             <span class="text-[#FAF3E0]">•</span>
-                            <span>Sofás y salas modulares</span>
+                            <span>{{ $sub['nombre'] }}</span>
                         </a>
-                        <a href="{{ route('catalogo', ['categoria' => 'Salas', 'buscar' => 'Mesa']) }}" class="flex items-center space-x-2 px-3 py-1.5 text-xs text-white/90 hover:text-white transition-colors">
-                            <span class="text-[#FAF3E0]">•</span>
-                            <span>Mesas de centro y laterales</span>
-                        </a>
-                        <a href="{{ route('catalogo', ['categoria' => 'Salas', 'buscar' => 'Sillón']) }}" class="flex items-center space-x-2 px-3 py-1.5 text-xs text-white/90 hover:text-white transition-colors">
-                            <span class="text-[#FAF3E0]">•</span>
-                            <span>Sillones</span>
-                        </a>
-                        <a href="{{ route('catalogo', ['categoria' => 'Salas', 'buscar' => 'Credenza']) }}" class="flex items-center space-x-2 px-3 py-1.5 text-xs text-white/90 hover:text-white transition-colors">
-                            <span class="text-[#FAF3E0]">•</span>
-                            <span>Credenzas</span>
-                        </a>
+                        @endforeach
                     </div>
+                    @else
+                    <a href="{{ route('catalogo', ['categoria' => $menuSalas['categoria']]) }}" class="flex items-center justify-between p-3.5 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-white/10 transition-colors">
+                        <span>{{ $menuSalas['nombre_plural'] }}</span>
+                        <svg class="w-4 h-4 text-white/80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                        </svg>
+                    </a>
+                    @endif
                 </div>
+                @endif
 
-                <!-- 2. RECÁMARAS -->
+                <!-- 2. RECÁMARAS (Solo si tiene artículos asignados) -->
+                @if(!empty($menuRecamaras['visible']))
                 <div class="border border-white/20 rounded-2xl overflow-hidden bg-black/15 transition-all">
+                    @if(!empty($menuRecamaras['subcategorias']) && count($menuRecamaras['subcategorias']) > 0)
                     <button type="button" onclick="toggleMobileAccordion('recamaras')" class="w-full flex items-center justify-between p-3.5 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-white/10 transition-colors cursor-pointer">
-                        <span>Recámaras</span>
+                        <span>{{ $menuRecamaras['nombre_plural'] }}</span>
                         <svg id="acc-icon-recamaras" class="w-4 h-4 text-white/80 transition-transform duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                         </svg>
                     </button>
                     <div id="acc-content-recamaras" class="hidden bg-black/25 px-3 py-2 space-y-1.5 border-t border-white/10">
-                        <a href="{{ route('catalogo', ['categoria' => 'Dormitorio']) }}" class="flex items-center justify-between px-3 py-2 text-xs font-bold text-white bg-[#88674B]/80 hover:bg-[#88674B] rounded-xl transition-colors border border-white/20 shadow-xs">
-                            <span>Ver todo en Recámaras</span>
+                        <a href="{{ route('catalogo', ['categoria' => $menuRecamaras['categoria']]) }}" class="flex items-center justify-between px-3 py-2 text-xs font-bold text-white bg-[#88674B]/80 hover:bg-[#88674B] rounded-xl transition-colors border border-white/20 shadow-xs">
+                            <span>Ver todo en {{ $menuRecamaras['nombre_plural'] }}</span>
                             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                             </svg>
                         </a>
-                        <a href="{{ route('catalogo', ['categoria' => 'Dormitorio', 'buscar' => 'Base']) }}" class="flex items-center space-x-2 px-3 py-1.5 text-xs text-white/90 hover:text-white transition-colors">
+                        @foreach($menuRecamaras['subcategorias'] as $sub)
+                        <a href="{{ route('catalogo', array_filter(['categoria' => $sub['categoria'], 'buscar' => $sub['buscar'] ?? null])) }}" class="flex items-center space-x-2 px-3 py-1.5 text-xs text-white/90 hover:text-white transition-colors">
                             <span class="text-[#FAF3E0]">•</span>
-                            <span>Camas</span>
+                            <span>{{ $sub['nombre'] }}</span>
                         </a>
-                        <a href="{{ route('catalogo', ['categoria' => 'Dormitorio', 'buscar' => 'Buró']) }}" class="flex items-center space-x-2 px-3 py-1.5 text-xs text-white/90 hover:text-white transition-colors">
-                            <span class="text-[#FAF3E0]">•</span>
-                            <span>Burós</span>
-                        </a>
-                        <a href="{{ route('catalogo', ['categoria' => 'Dormitorio', 'buscar' => 'Diván']) }}" class="flex items-center space-x-2 px-3 py-1.5 text-xs text-white/90 hover:text-white transition-colors">
-                            <span class="text-[#FAF3E0]">•</span>
-                            <span>Divanes</span>
-                        </a>
+                        @endforeach
                     </div>
+                    @else
+                    <a href="{{ route('catalogo', ['categoria' => $menuRecamaras['categoria']]) }}" class="flex items-center justify-between p-3.5 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-white/10 transition-colors">
+                        <span>{{ $menuRecamaras['nombre_plural'] }}</span>
+                        <svg class="w-4 h-4 text-white/80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                        </svg>
+                    </a>
+                    @endif
                 </div>
+                @endif
 
-                <!-- 3. COMEDOR -->
+                <!-- 3. COMEDOR (Solo si tiene artículos asignados) -->
+                @if(!empty($menuComedor['visible']))
                 <div class="border border-white/20 rounded-2xl overflow-hidden bg-black/15 transition-all">
+                    @if(!empty($menuComedor['subcategorias']) && count($menuComedor['subcategorias']) > 0)
                     <button type="button" onclick="toggleMobileAccordion('comedor')" class="w-full flex items-center justify-between p-3.5 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-white/10 transition-colors cursor-pointer">
-                        <span>Comedor</span>
+                        <span>{{ $menuComedor['nombre_plural'] }}</span>
                         <svg id="acc-icon-comedor" class="w-4 h-4 text-white/80 transition-transform duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                         </svg>
                     </button>
                     <div id="acc-content-comedor" class="hidden bg-black/25 px-3 py-2 space-y-1.5 border-t border-white/10">
-                        <a href="{{ route('catalogo', ['categoria' => 'Comedor']) }}" class="flex items-center justify-between px-3 py-2 text-xs font-bold text-white bg-[#88674B]/80 hover:bg-[#88674B] rounded-xl transition-colors border border-white/20 shadow-xs">
-                            <span>Ver todo en Comedor</span>
+                        <a href="{{ route('catalogo', ['categoria' => $menuComedor['categoria']]) }}" class="flex items-center justify-between px-3 py-2 text-xs font-bold text-white bg-[#88674B]/80 hover:bg-[#88674B] rounded-xl transition-colors border border-white/20 shadow-xs">
+                            <span>Ver todo en {{ $menuComedor['nombre_plural'] }}</span>
                             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                             </svg>
                         </a>
-                        <a href="{{ route('catalogo', ['categoria' => 'Sillas y Bancos']) }}" class="flex items-center space-x-2 px-3 py-1.5 text-xs text-white/90 hover:text-white transition-colors">
+                        @foreach($menuComedor['subcategorias'] as $sub)
+                        <a href="{{ route('catalogo', array_filter(['categoria' => $sub['categoria'], 'buscar' => $sub['buscar'] ?? null])) }}" class="flex items-center space-x-2 px-3 py-1.5 text-xs text-white/90 hover:text-white transition-colors">
                             <span class="text-[#FAF3E0]">•</span>
-                            <span>Sillas</span>
+                            <span>{{ $sub['nombre'] }}</span>
                         </a>
-                        <a href="{{ route('catalogo', ['categoria' => 'Comedor', 'buscar' => 'Mesa']) }}" class="flex items-center space-x-2 px-3 py-1.5 text-xs text-white/90 hover:text-white transition-colors">
-                            <span class="text-[#FAF3E0]">•</span>
-                            <span>Mesas</span>
+                        @endforeach
+                    </div>
+                    @else
+                    <a href="{{ route('catalogo', ['categoria' => $menuComedor['categoria']]) }}" class="flex items-center justify-between p-3.5 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-white/10 transition-colors">
+                        <span>{{ $menuComedor['nombre_plural'] }}</span>
+                        <svg class="w-4 h-4 text-white/80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                        </svg>
+                    </a>
+                    @endif
+                </div>
+                @endif
+
+                <!-- OTRAS CATEGORÍAS (Móvil) -->
+                @foreach($menuOtras as $otraCat)
+                    @if(!empty($otraCat['visible']))
+                    <div class="border border-white/20 rounded-2xl overflow-hidden bg-black/15 transition-all">
+                        <a href="{{ route('catalogo', ['categoria' => $otraCat['categoria']]) }}" class="flex items-center justify-between p-3.5 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-white/10 transition-colors">
+                            <span>{{ $otraCat['nombre'] }}</span>
+                            <svg class="w-4 h-4 text-white/80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                            </svg>
                         </a>
                     </div>
-                </div>
+                    @endif
+                @endforeach
 
-                <!-- 4. CATÁLOGO COMPLETO -->
+                <!-- 4. ÚLTIMAS PIEZAS (Solo si tiene artículos asignados) -->
+                @if(!empty($menuUltimas['visible']))
+                <div class="border border-white/20 rounded-2xl overflow-hidden bg-black/15 transition-all">
+                    <a href="{{ route('catalogo', ['categoria' => 'Últimas Piezas']) }}" class="flex items-center justify-between p-3.5 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-white/10 transition-colors">
+                        <span>Últimas Piezas</span>
+                        <svg class="w-4 h-4 text-white/80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                        </svg>
+                    </a>
+                </div>
+                @endif
+
+                <!-- 5. CATÁLOGO COMPLETO -->
                 <div class="border border-white/20 rounded-2xl overflow-hidden bg-black/15 transition-all">
                     <a href="{{ route('catalogo') }}" class="flex items-center justify-between p-3.5 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-white/10 transition-colors">
                         <span>Catálogo Completo</span>
@@ -676,9 +741,18 @@
                 <div>
                     <h3 class="text-sm font-semibold text-white uppercase tracking-wider">Categorías</h3>
                     <ul class="mt-4 space-y-2.5 text-sm">
+                        @if(!empty($menuSalas['visible']))
                         <li><a href="{{ route('catalogo', ['categoria' => 'Salas']) }}" class="hover:text-[#FAF3E0] transition-colors">Salas</a></li>
+                        @endif
+                        @if(!empty($menuRecamaras['visible']))
                         <li><a href="{{ route('catalogo', ['categoria' => 'Dormitorio']) }}" class="hover:text-[#FAF3E0] transition-colors">Recámaras</a></li>
+                        @endif
+                        @if(!empty($menuComedor['visible']))
                         <li><a href="{{ route('catalogo', ['categoria' => 'Comedor']) }}" class="hover:text-[#FAF3E0] transition-colors">Comedor</a></li>
+                        @endif
+                        @if(!empty($menuUltimas['visible']))
+                        <li><a href="{{ route('catalogo', ['categoria' => 'Últimas Piezas']) }}" class="hover:text-[#FAF3E0] transition-colors">Últimas Piezas</a></li>
+                        @endif
                         <li class="pt-1.5"><a href="{{ route('catalogo') }}" class="text-[#C49A6C] hover:text-white font-bold transition-colors">Ver Todo el Catálogo &rarr;</a></li>
                     </ul>
                 </div>

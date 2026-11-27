@@ -112,6 +112,7 @@ Route::prefix('admin')->middleware('es_admin')->group(function () {
     Route::post('/muebles/toggle-activo/{id}', [AdminController::class, 'toggleProductoActivo'])->name('admin.productos.toggle_activo');
     Route::post('/muebles/toggle-agotado/{id}', [AdminController::class, 'toggleProductoAgotado'])->name('admin.productos.toggle_agotado');
     Route::post('/muebles/toggle-ultima-pieza/{id}', [AdminController::class, 'toggleProductoUltimaPieza'])->name('admin.productos.toggle_ultima_pieza');
+    Route::post('/muebles/actualizar-ultimas-piezas', [AdminController::class, 'actualizarUltimasPiezasSeleccion'])->name('admin.productos.actualizar_ultimas_piezas');
     Route::post('/muebles/toggle-promo-especial/{id}', [AdminController::class, 'toggleProductoPromoEspecial'])->name('admin.productos.toggle_promo_especial');
     Route::post('/subarticulos/toggle-activo/{id}', [AdminController::class, 'toggleSubarticuloActivo'])->name('admin.productos.subarticulo_toggle_activo');
     Route::post('/subarticulos/toggle-agotado/{id}', [AdminController::class, 'toggleSubarticuloAgotado'])->name('admin.productos.subarticulo_toggle_agotado');

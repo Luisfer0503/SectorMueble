@@ -42,5 +42,10 @@ class AppServiceProvider extends ServiceProvider
         config(['app.timezone' => 'America/Mexico_City']);
         date_default_timezone_set('America/Mexico_City');
         \Carbon\Carbon::setLocale('es');
+
+        // Compartir el menú de categorías y subcategorías filtrado (ocultando las que tienen 0 productos)
+        \Illuminate\Support\Facades\View::composer(['layouts.app', 'Principal.*'], function ($view) {
+            $view->with('navMenuCategorias', \App\Services\CatalogoMenuService::obtenerMenu());
+        });
     }
 }

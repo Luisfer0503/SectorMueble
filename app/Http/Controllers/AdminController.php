@@ -105,8 +105,36 @@ class AdminController extends Controller
             }
         }
 
+        if ($request->filled('filtro')) {
+            if ($request->filtro === 'ultimas_piezas') {
+                $query->where(function($q) {
+                    $q->where('ultima_pieza', true)
+                      ->orWhere('categoria', 'Últimas Piezas')
+                      ->orWhereHas('detalles', function($dq) {
+                          $dq->where('ultima_pieza', true);
+                      });
+                });
+            } elseif ($request->filtro === 'activos') {
+                $query->where('activo', true);
+            } elseif ($request->filtro === 'inactivos') {
+                $query->where('activo', false);
+            }
+        }
+
         $productos = $query->orderBy('created_at', 'desc')->paginate(15)->withQueryString();
-        return view('Admin.productos.index', compact('productos'));
+
+        // Muebles que se muestran al público (activos) para la selección de Últimas Piezas
+        $mueblesPublicos = Producto::activo()->orderBy('nombre')->get();
+
+        $totalUltimasPiezas = Producto::where(function($q) {
+            $q->where('ultima_pieza', true)
+              ->orWhere('categoria', 'Últimas Piezas')
+              ->orWhereHas('detalles', function($dq) {
+                  $dq->where('ultima_pieza', true);
+              });
+        })->count();
+
+        return view('Admin.productos.index', compact('productos', 'mueblesPublicos', 'totalUltimasPiezas'));
     }
 
     /**
@@ -618,10 +646,24 @@ class AdminController extends Controller
 
     /**
      * Alterna (toggle) el estado última pieza de un mueble principal.
+     * Solo se permite en muebles que se muestran al público (activo = true).
      */
     public function toggleProductoUltimaPieza(Request $request, $id)
     {
         $producto = Producto::findOrFail($id);
+
+        // Regla: Solo muebles que se muestran al público pueden ser seleccionados como Última Pieza
+        if (!$producto->activo && !$producto->ultima_pieza) {
+            $msg = 'El mueble "' . $producto->nombre . '" está inactivo (oculto). Para que aparezca en "Últimas Piezas", primero actívalo al público.';
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $msg,
+                ], 422);
+            }
+            return redirect()->back()->with('error', $msg);
+        }
+
         $nuevoEstado = $request->has('ultima_pieza') ? (bool)$request->ultima_pieza : !$producto->ultima_pieza;
         $producto->update([
             'ultima_pieza' => $nuevoEstado,
@@ -633,11 +675,62 @@ class AdminController extends Controller
                 'success' => true,
                 'ultima_pieza' => $producto->ultima_pieza,
                 'agotado' => $producto->agotado,
-                'message' => $producto->ultima_pieza ? 'El mueble "' . $producto->nombre . '" está marcado como ÚLTIMA PIEZA.' : 'El mueble "' . $producto->nombre . '" ya no está marcado como última pieza.',
+                'message' => $producto->ultima_pieza ? 'El mueble "' . $producto->nombre . '" se agregó a ÚLTIMAS PIEZAS.' : 'El mueble "' . $producto->nombre . '" se quitó de Últimas Piezas.',
             ]);
         }
 
-        return redirect()->back()->with('success', $producto->ultima_pieza ? 'El mueble "' . $producto->nombre . '" está marcado como ÚLTIMA PIEZA.' : 'El mueble "' . $producto->nombre . '" ya no está marcado como última pieza.');
+        return redirect()->back()->with('success', $producto->ultima_pieza ? 'El mueble "' . $producto->nombre . '" se agregó a ÚLTIMAS PIEZAS.' : 'El mueble "' . $producto->nombre . '" se quitó de Últimas Piezas.');
+    }
+
+    /**
+     * Actualiza masivamente los artículos muebles que aparecen en "Últimas Piezas",
+     * asegurando que SOLO los muebles que se muestran al público (activos) puedan seleccionarse.
+     */
+    public function actualizarUltimasPiezasSeleccion(Request $request)
+    {
+        if ($res = $this->verificarAccesoGeneralAdmin()) return $res;
+
+        $seleccionadosIds = $request->input('producto_ids', []);
+        if (!is_array($seleccionadosIds)) {
+            $seleccionadosIds = [];
+        }
+        $seleccionadosIds = array_map('intval', $seleccionadosIds);
+
+        // Obtener exclusivamente los muebles que se muestran al público (activo = true)
+        $mueblesPublicos = Producto::activo()->get();
+        $publicosIds = $mueblesPublicos->pluck('id')->toArray();
+
+        // Filtrar para que SOLO se puedan seleccionar muebles activos que se muestran al público
+        $validosSeleccionados = array_intersect($seleccionadosIds, $publicosIds);
+
+        // Actualizar los muebles públicos seleccionados como última_pieza = true y agotado = false
+        if (!empty($validosSeleccionados)) {
+            Producto::whereIn('id', $validosSeleccionados)->update([
+                'ultima_pieza' => true,
+                'agotado' => false,
+            ]);
+        }
+
+        // Quitar de última pieza aquellos muebles públicos que NO fueron seleccionados
+        $deseleccionados = array_diff($publicosIds, $validosSeleccionados);
+        if (!empty($deseleccionados)) {
+            Producto::whereIn('id', $deseleccionados)->update([
+                'ultima_pieza' => false,
+            ]);
+        }
+
+        $total = count($validosSeleccionados);
+        $mensaje = "Se actualizaron las Últimas Piezas: {$total} mueble(s) público(s) seleccionado(s).";
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => $mensaje,
+                'total_seleccionados' => $total,
+            ]);
+        }
+
+        return redirect()->route('admin.productos', ['filtro' => 'ultimas_piezas'])->with('success', $mensaje);
     }
 
     /**
