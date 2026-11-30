@@ -41,12 +41,12 @@ Route::post('/carrito/seleccionar-tipo-pago', [PrincipalController::class, 'sele
 Route::post('/carrito/aplicar-cupon', [PrincipalController::class, 'aplicarCupon'])->name('carrito.cupon.aplicar');
 Route::post('/carrito/quitar-cupon', [PrincipalController::class, 'quitarCupon'])->name('carrito.cupon.quitar');
 
-// Rutas de Checkout y Procesamiento de Pedido (Protegidas por Autenticación y Verificación de Correo)
-Route::get('/finalizar-compra', [PrincipalController::class, 'finalizarCompra'])->name('checkout')->middleware(['auth', 'verified']);
-Route::post('/finalizar-compra', [PrincipalController::class, 'procesarCompra'])->name('checkout.procesar')->middleware(['auth', 'verified']);
+// Rutas de Checkout y Procesamiento de Pedido (Permite compra como invitado o usuario autenticado)
+Route::get('/finalizar-compra', [PrincipalController::class, 'finalizarCompra'])->name('checkout');
+Route::post('/finalizar-compra', [PrincipalController::class, 'procesarCompra'])->name('checkout.procesar');
 
 // Rutas de Pago Seguro Stripe (Sandbox / Producción)
-Route::post('/checkout/crear-sesion-pago', [PrincipalController::class, 'crearSesionPagoStripe'])->name('checkout.stripe.session')->middleware(['auth', 'verified']);
+Route::post('/checkout/crear-sesion-pago', [PrincipalController::class, 'crearSesionPagoStripe'])->name('checkout.stripe.session');
 Route::get('/checkout/pago-exito', [PrincipalController::class, 'confirmarPagoStripe'])->name('checkout.stripe.exito');
 Route::get('/checkout/pago-cancelado', [PrincipalController::class, 'cancelarPagoStripe'])->name('checkout.stripe.cancelado');
 Route::post('/stripe/webhook', [PrincipalController::class, 'webhookStripe'])->name('checkout.stripe.webhook');
@@ -55,6 +55,10 @@ Route::post('/stripe/webhook', [PrincipalController::class, 'webhookStripe'])->n
 Route::get('/pedido-confirmado/{id?}', [PrincipalController::class, 'pedidoConfirmado'])->name('pedido.confirmado');
 Route::get('/pedido-confirmado', [PrincipalController::class, 'pedidoConfirmado']);
 Route::match(['get', 'post'], '/pedido/{id}/contactar-agente', [PrincipalController::class, 'contactarAgentePedido'])->name('pedido.contactar_agente');
+
+// Rutas de Autenticación Social (Google y Facebook)
+Route::get('/auth/{provider}/redirect', [PrincipalController::class, 'socialRedirect'])->name('social.redirect');
+Route::get('/auth/{provider}/callback', [PrincipalController::class, 'socialCallback'])->name('social.callback');
 
 // Rutas de Autenticación
 Route::get('/iniciar-sesion', [PrincipalController::class, 'mostrarLogin'])->name('login');

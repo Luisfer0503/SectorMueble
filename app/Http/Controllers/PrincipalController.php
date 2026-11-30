@@ -19,6 +19,7 @@ use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Laravel\Socialite\Facades\Socialite;
 
 class PrincipalController extends Controller
 {
@@ -962,8 +963,18 @@ class PrincipalController extends Controller
                 $request->input('tipo_pago'), $request->input('meses_msi'),
             ]));
 
-            // 1. Verificar pedido previo o reserva activa del usuario fuera del bloqueo de inventario
-            $ultimo = Pedido::where('usuario_id', auth()->id())->find(session('ultimo_pedido_id'));
+            // 1. Verificar pedido previo o reserva activa del usuario o invitado fuera del bloqueo de inventario
+            $ultimo = null;
+            if (session('ultimo_pedido_id')) {
+                $qUltimo = Pedido::query();
+                if (auth()->check()) {
+                    $qUltimo->where('usuario_id', auth()->id());
+                } else {
+                    $qUltimo->whereNull('usuario_id');
+                }
+                $ultimo = $qUltimo->find(session('ultimo_pedido_id'));
+            }
+
             if ($ultimo?->stripe_paid_at && $ultimo->checkout_fingerprint === $fingerprint) {
                 return response()->json([
                     'success' => true,
@@ -971,10 +982,19 @@ class PrincipalController extends Controller
                 ]);
             }
 
-            $anterior = Pedido::with('detalles')
-                ->where('usuario_id', auth()->id())
-                ->where('stock_reservado', true)
-                ->first();
+            $anterior = null;
+            if (auth()->check()) {
+                $anterior = Pedido::with('detalles')
+                    ->where('usuario_id', auth()->id())
+                    ->where('stock_reservado', true)
+                    ->first();
+            } elseif (session('ultimo_pedido_id')) {
+                $anterior = Pedido::with('detalles')
+                    ->whereNull('usuario_id')
+                    ->whereKey(session('ultimo_pedido_id'))
+                    ->where('stock_reservado', true)
+                    ->first();
+            }
 
             if ($anterior && !empty($anterior->stripe_session_id)) {
                 $sesionAnterior = $stripe->checkout->sessions->retrieve($anterior->stripe_session_id);
@@ -1021,7 +1041,9 @@ class PrincipalController extends Controller
             // 2. Transacción corta en base de datos para bloquear stock, reservar inventario y crear el pedido
             DB::beginTransaction();
 
-            User::whereKey(auth()->id())->lockForUpdate()->firstOrFail();
+            if (auth()->check()) {
+                User::whereKey(auth()->id())->lockForUpdate()->first();
+            }
 
             $subtotal = 0;
             $itemsCalculados = [];
@@ -1225,7 +1247,7 @@ class PrincipalController extends Controller
             $folioFormat = str_pad($pedido->id, 5, '0', STR_PAD_LEFT);
             $metadataComun = [
                 'pedido_id'  => (string) $pedido->id,
-                'usuario_id' => (string) (auth()->id() ?? ''),
+                'usuario_id' => (string) (auth()->id() ?? 'invitado'),
                 'tipo_pago'  => $tipoPagoGuardar,
                 'meses_msi'  => $tipoPago === 'msi' ? (string) $mesesMsi : '',
             ];
@@ -1482,7 +1504,9 @@ class PrincipalController extends Controller
             && session('carrito_checkout_hash') === hash('sha256', serialize(session('carrito')))) {
             $carritoGuardado = json_encode(session('carrito'));
             session()->forget(['carrito', 'cupon', 'datos_envio_checkout', 'ultimo_pedido_id', 'carrito_checkout_hash']);
-            User::whereKey($pedido->usuario_id)->where('carrito_guardado', $carritoGuardado)->update(['carrito_guardado' => null]);
+            if ($pedido->usuario_id) {
+                User::whereKey($pedido->usuario_id)->where('carrito_guardado', $carritoGuardado)->update(['carrito_guardado' => null]);
+            }
         }
         session()->put('pedido_confirmado_acceso_' . $pedido->id, true);
 
@@ -1588,11 +1612,12 @@ class PrincipalController extends Controller
         }
 
         // Control de Privacidad y Acceso:
-        // Puede ver el recibo: el administrador, el dueño autenticado del pedido, o quien acaba de retornar de Stripe con sesión autorizada
+        // Puede ver el recibo: el administrador, el dueño autenticado del pedido, o quien acaba de retornar de Stripe con sesión autorizada o en la misma sesión
         $esAdmin = auth()->check() && (bool) auth()->user()->is_admin;
         $accesoRecienteStripe = (bool) session()->get('pedido_confirmado_acceso_' . $pedido->id, false);
+        $esMismaSesionInvitado = !auth()->check() && (int) session('ultimo_pedido_id') === (int) $pedido->id;
 
-        if (!$esAdmin && !$accesoRecienteStripe) {
+        if (!$esAdmin && !$accesoRecienteStripe && !$esMismaSesionInvitado) {
             if (!auth()->check()) {
                 return redirect()->route('login')->with('info', 'Por favor inicia sesión para consultar los detalles de tu compra.');
             }
@@ -1867,6 +1892,131 @@ class PrincipalController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('inicio')->with('success', 'Has cerrado sesión con éxito. Tus productos siguen guardados en tu cuenta.');
+    }
+
+    /**
+     * Redirige al proveedor de autenticación social (Google o Facebook).
+     */
+    public function socialRedirect(Request $request, string $provider)
+    {
+        if (!in_array($provider, ['google', 'facebook'])) {
+            return redirect()->route('login')->with('error', 'Proveedor de autenticación no soportado.');
+        }
+
+        $origen = $request->query('origen');
+        if ($origen === 'checkout') {
+            session()->put('social_auth_origen', 'checkout');
+        } elseif ($request->headers->get('referer') && !session()->has('social_auth_origen')) {
+            session()->put('social_auth_origen', $request->headers->get('referer'));
+        }
+
+        $clientId = config("services.{$provider}.client_id");
+        $clientSecret = config("services.{$provider}.client_secret");
+
+        if (empty($clientId) || empty($clientSecret)) {
+            $nombreProv = ucfirst($provider);
+            return redirect()->back()->with('error', "El inicio de sesión con {$nombreProv} requiere configurar {$nombreProv}_CLIENT_ID y {$nombreProv}_CLIENT_SECRET en tu archivo .env.");
+        }
+
+        try {
+            return Socialite::driver($provider)->redirect();
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error("Error redirigiendo a {$provider}: " . $e->getMessage());
+            return redirect()->route('login')->with('error', "No fue posible conectar con {$provider}. Intenta más tarde.");
+        }
+    }
+
+    /**
+     * Procesa la respuesta (callback) tras autenticar con Google o Facebook.
+     */
+    public function socialCallback(Request $request, string $provider)
+    {
+        if (!in_array($provider, ['google', 'facebook'])) {
+            return redirect()->route('login')->with('error', 'Proveedor de autenticación no soportado.');
+        }
+
+        try {
+            $socialUser = Socialite::driver($provider)->user();
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error("Error en callback de {$provider}: " . $e->getMessage());
+            return redirect()->route('login')->with('error', 'Ocurrió un problema al autenticarte con ' . ucfirst($provider) . '. Por favor intenta de nuevo.');
+        }
+
+        if (!$socialUser || empty($socialUser->getEmail())) {
+            return redirect()->route('login')->with('error', 'No pudimos obtener el correo electrónico desde ' . ucfirst($provider) . '. Por favor ingresa manualmente.');
+        }
+
+        $email = trim(mb_strtolower($socialUser->getEmail()));
+        $nombre = $socialUser->getName() ?: ($socialUser->getNickname() ?: 'Usuario ' . ucfirst($provider));
+        $socialId = $socialUser->getId();
+        $avatar = $socialUser->getAvatar();
+
+        // Preservar estado del carrito y cupón antes de regenerar sesión
+        $carritoPrevio = session()->get('carrito', []);
+        $cuponPrevio = session()->get('cupon');
+        $origen = session()->pull('social_auth_origen');
+
+        // Buscar si el usuario ya existe por ID de proveedor o por email
+        $campoId = $provider === 'google' ? 'google_id' : 'facebook_id';
+        $user = User::where($campoId, $socialId)->orWhere('email', $email)->first();
+
+        if ($user) {
+            $updates = [
+                $campoId => $socialId,
+            ];
+            if ($avatar && empty($user->avatar)) {
+                $updates['avatar'] = $avatar;
+            }
+            if (empty($user->email_verified_at)) {
+                $updates['email_verified_at'] = now();
+            }
+            $user->update($updates);
+        } else {
+            $user = User::create([
+                'name'              => $nombre,
+                'email'             => $email,
+                $campoId            => $socialId,
+                'avatar'            => $avatar,
+                'password'          => null,
+                'email_verified_at' => now(),
+                'carrito_guardado'  => !empty($carritoPrevio) ? json_encode($carritoPrevio) : null,
+            ]);
+            event(new Registered($user));
+        }
+
+        auth()->login($user, true);
+        $request->session()->regenerate();
+
+        if ($user->codigo_postal) {
+            session(['codigo_postal' => $user->codigo_postal]);
+        } elseif (session('codigo_postal')) {
+            $user->update(['codigo_postal' => session('codigo_postal')]);
+        }
+
+        // Restaurar y fusionar carrito guardado
+        $carritoBaseDatos = !empty($user->carrito_guardado) ? json_decode($user->carrito_guardado, true) : [];
+        $carritoActual = !empty($carritoPrevio) ? $carritoPrevio : [];
+        $carritoFusionado = array_replace($carritoBaseDatos, $carritoActual);
+
+        if (!empty($carritoFusionado)) {
+            session()->put('carrito', $carritoFusionado);
+            $user->update(['carrito_guardado' => json_encode($carritoFusionado)]);
+        }
+
+        if (!empty($cuponPrevio)) {
+            session()->put('cupon', $cuponPrevio);
+        }
+
+        if ($origen === 'checkout' || (!empty($carritoFusionado) && $origen === route('checkout'))) {
+            return redirect()->route('checkout')->with('success', '¡Sesión iniciada con ' . ucfirst($provider) . '! Tus datos han sido cargados para finalizar tu compra.');
+        }
+
+        if (!empty($origen) && filter_var($origen, FILTER_VALIDATE_URL)) {
+            return redirect($origen)->with('success', '¡Bienvenido de nuevo, ' . $user->name . '! Sesión iniciada con ' . ucfirst($provider) . '.');
+        }
+
+        $targetUrl = !empty($carritoFusionado) ? route('carrito') : route('inicio');
+        return redirect()->intended($targetUrl)->with('success', '¡Bienvenido, ' . $user->name . '! Has iniciado sesión con ' . ucfirst($provider) . '.');
     }
 
     /**
