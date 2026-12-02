@@ -108,56 +108,79 @@ class Producto extends Model
     }
 
     /**
-     * Determina si la campaña de promociones (50%/35% y 40%/30% + MSI) está activa.
-     * Inicia automáticamente el 1 de noviembre de 2026 a las 00:00:00 hora Ciudad de México.
-     * Puede forzarse vía entorno con PROMO_NOVIEMBRE_ACTIVA=true o false.
+     * Obtiene la promoción mensual activa actual (si existe).
      */
-    public static function isCampanaPromocionalActiva(): bool
+    public static function getPromocionActiva(): ?Promocion
     {
-        $override = env('PROMO_NOVIEMBRE_ACTIVA', null);
-        if ($override !== null && $override !== '') {
-            return filter_var($override, FILTER_VALIDATE_BOOLEAN);
-        }
-
-        try {
-            $ahora = \Carbon\Carbon::now('America/Mexico_City');
-            $inicioPromo = \Carbon\Carbon::create(2026, 11, 1, 0, 0, 0, 'America/Mexico_City');
-            return $ahora->greaterThanOrEqualTo($inicioPromo);
-        } catch (\Throwable $e) {
-            return false;
-        }
+        return Promocion::getActiva();
     }
 
     /**
-     * Indica si el producto forma parte de la promoción especial seleccionada (50% contado / 35% MSI).
+     * Determina si existe una promoción mensual activa en la tienda.
+     */
+    public static function isCampanaPromocionalActiva(): bool
+    {
+        return Promocion::getActiva() !== null;
+    }
+
+    /**
+     * Indica si este mueble tiene actualmente aplicada la promoción mensual activa.
+     */
+    public function tienePromoMensualActiva(): bool
+    {
+        $promo = Promocion::getActiva();
+        if (!$promo) {
+            return false;
+        }
+        return $promo->aplicaAProducto((int) $this->id);
+    }
+
+    /**
+     * Indica si este mueble cuenta con pago a Meses Sin Intereses (MSI) habilitado por la promoción activa.
+     */
+    public function tieneMsiActivo(): bool
+    {
+        $promo = Promocion::getActiva();
+        if (!$promo || !$promo->tieneMsi()) {
+            return false;
+        }
+        return $promo->aplicaAProducto((int) $this->id);
+    }
+
+    /**
+     * Indica si el producto forma parte de los muebles seleccionados de la promoción activa.
      */
     public function isPromoEspecial(): bool
     {
+        $promo = Promocion::getActiva();
+        if ($promo) {
+            return $promo->tieneProducto((int) $this->id);
+        }
         return (bool) ($this->promo_especial ?? false);
     }
 
     /**
      * Porcentaje de descuento para pago de contado.
-     * Durante la campaña: 50% para productos seleccionados, 40% para todos los demás.
-     * Fuera de la campaña: porcentaje_descuento normal asignado al producto.
+     * Si la promoción mensual aplica a este mueble: usa el porcentaje configurado en la promoción activa.
+     * Si no aplica: usa el porcentaje_descuento individual asignado al producto.
      */
     public function getPorcentajeDescuentoContadoAttribute(): int
     {
-        if (self::isCampanaPromocionalActiva()) {
-            return $this->isPromoEspecial() ? 50 : 40;
+        $promo = Promocion::getActiva();
+        if ($promo && $promo->aplicaAProducto((int) $this->id)) {
+            return $promo->porcentajeContadoParaProducto((int) $this->id);
         }
         return (int) ($this->attributes['porcentaje_descuento'] ?? 0);
     }
 
     /**
-     * Porcentaje de descuento para pago a Meses Sin Intereses (3, 6, 9, 12 MSI).
-     * Durante la campaña: 35% para productos seleccionados, 30% para todos los demás.
-     * Fuera de la campaña: 0%.
+     * Porcentaje de descuento para pago a Meses Sin Intereses (MSI).
      */
     public function getPorcentajeDescuentoMsiAttribute(): int
     {
-        if (self::isCampanaPromocionalActiva()) {
-            return $this->isPromoEspecial() ? 35 : 30;
+        $promo = Promocion::getActiva();
+        if ($promo && $promo->aplicaAProducto((int) $this->id)) {
+            return $promo->porcentajeMsiParaProducto((int) $this->id);
         }
         return 0;
     }
@@ -167,7 +190,7 @@ class Producto extends Model
      */
     public function getPrecioContadoAttribute(): float
     {
-        if (self::isCampanaPromocionalActiva()) {
+        if ($this->tienePromoMensualActiva()) {
             $base = (float) $this->precio;
             return round($base * (1 - ($this->porcentaje_descuento_contado / 100)), 2);
         }
@@ -179,7 +202,7 @@ class Producto extends Model
      */
     public function getPrecioMsiAttribute(): float
     {
-        if (self::isCampanaPromocionalActiva()) {
+        if ($this->tienePromoMensualActiva()) {
             $base = (float) $this->precio;
             return round($base * (1 - ($this->porcentaje_descuento_msi / 100)), 2);
         }
@@ -200,8 +223,8 @@ class Producto extends Model
      */
     public function tieneDescuento(): bool
     {
-        if (self::isCampanaPromocionalActiva()) {
-            return true;
+        if ($this->tienePromoMensualActiva()) {
+            return $this->porcentaje_descuento_contado > 0 || $this->porcentaje_descuento_msi > 0;
         }
         return !is_null($this->attributes['porcentaje_descuento'] ?? null) && ((int) ($this->attributes['porcentaje_descuento'] ?? 0)) > 0;
     }
@@ -211,7 +234,7 @@ class Producto extends Model
      */
     public function precioEfectivo(): float
     {
-        if (self::isCampanaPromocionalActiva()) {
+        if ($this->tienePromoMensualActiva()) {
             return $this->precio_contado;
         }
 
@@ -226,7 +249,7 @@ class Producto extends Model
      */
     public function getPorcentajeDescuentoAttribute($value): int
     {
-        if (self::isCampanaPromocionalActiva()) {
+        if ($this->tienePromoMensualActiva()) {
             return $this->porcentaje_descuento_contado;
         }
         return (int) ($value ?? 0);
@@ -237,10 +260,19 @@ class Producto extends Model
      */
     public function getPrecioDescuentoAttribute($value): float
     {
-        if (self::isCampanaPromocionalActiva()) {
+        if ($this->tienePromoMensualActiva()) {
             return $this->precio_contado;
         }
         return (float) ($value ?? $this->precio);
+    }
+
+    /**
+     * Relación muchos-a-muchos con las promociones mensuales en las que está seleccionado.
+     */
+    public function promociones()
+    {
+        return $this->belongsToMany(Promocion::class, 'promocion_producto', 'producto_id', 'promocion_id')
+            ->withTimestamps();
     }
 
     /**

@@ -174,7 +174,12 @@
 
                     <!-- Price Section (Contado vs MSI durante campaña o Precio Regular) -->
                     @php
-                        $promoActivaDetalle = \App\Models\Producto::isCampanaPromocionalActiva();
+                        $promoObjDetalle = \App\Models\Promocion::getActiva();
+                        $promoActivaDetalle = $producto->tienePromoMensualActiva();
+                        $msiHabilitadoDetalle = $producto->tieneMsiActivo();
+                        $mesesMsiDisponibles = $promoObjDetalle ? $promoObjDetalle->meses_msi_lista : [];
+                        $maxMesesMsiDetalle = !empty($mesesMsiDisponibles) ? max($mesesMsiDisponibles) : 12;
+
                         $precioInicialSub = (float)($primerDetalle->precio ?? $producto->precio);
                         $descPctSub = (float)($primerDetalle->porcentaje_descuento ?? $producto->porcentaje_descuento ?? 0);
                         $tieneDescSub = $descPctSub > 0;
@@ -190,20 +195,23 @@
                         $msi9Inicial = round($precioMsiInicial / 9, 2);
                         $msi6Inicial = round($precioMsiInicial / 6, 2);
                         $msi3Inicial = round($precioMsiInicial / 3, 2);
+                        $cuotaPrincipalMsi = round($precioMsiInicial / $maxMesesMsiDetalle, 2);
                     @endphp
 
                     @if($promoActivaDetalle)
                         <div class="mt-6 space-y-3" id="price-container" data-pct-contado="{{ $pctContado }}" data-pct-msi="{{ $pctMsi }}">
                             {{-- Precio base tachado --}}
-                            <div class="flex items-center space-x-2">
-                                <span class="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Precio regular:</span>
-                                <span id="price-original-display" class="text-base text-zinc-400 line-through font-sans font-medium">
-                                    $ {{ number_format($precioInicialSub, 2, '.', ',') }} MXN
-                                </span>
-                            </div>
+                            @if($pctContado > 0 || $pctMsi > 0)
+                                <div class="flex items-center space-x-2">
+                                    <span class="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Precio regular:</span>
+                                    <span id="price-original-display" class="text-base text-zinc-400 line-through font-sans font-medium">
+                                        $ {{ number_format($precioInicialSub, 2, '.', ',') }} MXN
+                                    </span>
+                                </div>
+                            @endif
 
                             {{-- Cuadrículas de Opciones Promocionales: Contado y MSI --}}
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+                            <div class="grid grid-cols-1 {{ $msiHabilitadoDetalle ? 'sm:grid-cols-2' : '' }} gap-3.5 pt-1">
                                 {{-- Opción 1: Pago de Contado --}}
                                 <div id="card-detalle-contado" onclick="seleccionarModalidadDetalle('contado')" class="relative bg-zinc-50/70 border-2 border-zinc-950 rounded-2xl p-4 shadow-xs transition-all cursor-pointer flex flex-col justify-between ring-1 ring-zinc-950/10">
                                     <div>
@@ -212,9 +220,11 @@
                                                 <span id="badge-check-contado" class="h-4 w-4 rounded-full bg-zinc-950 text-white flex items-center justify-center text-[10px] font-bold">✓</span>
                                                 <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-950">Pago de Contado</span>
                                             </div>
-                                            <span id="badge-pct-contado-display" class="bg-zinc-950 text-white text-[9.5px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider">
-                                                -{{ $pctContado }}% OFF
-                                            </span>
+                                            @if($pctContado > 0)
+                                                <span id="badge-pct-contado-display" class="bg-zinc-950 text-white text-[9.5px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider">
+                                                    -{{ $pctContado }}% OFF
+                                                </span>
+                                            @endif
                                         </div>
                                         <div class="flex items-baseline gap-1 mt-1">
                                             <span id="price-contado-display" class="text-2xl sm:text-3xl font-bold text-zinc-950 font-sans tracking-tight">
@@ -222,13 +232,16 @@
                                             </span>
                                             <span class="text-[11px] font-bold text-zinc-500">MXN</span>
                                         </div>
-                                        <p class="text-xs font-medium text-zinc-500 mt-1 flex items-center gap-1">
-                                            <span>Ahorras <strong id="price-ahorro-contado-display" class="font-bold text-zinc-950">$ {{ number_format($ahorroContado, 2, '.', ',') }} MXN</strong></span>
-                                        </p>
+                                        @if($ahorroContado > 0)
+                                            <p class="text-xs font-medium text-zinc-500 mt-1 flex items-center gap-1">
+                                                <span>Ahorras <strong id="price-ahorro-contado-display" class="font-bold text-zinc-950">$ {{ number_format($ahorroContado, 2, '.', ',') }} MXN</strong></span>
+                                            </p>
+                                        @endif
                                     </div>
                                     <span class="text-[10px] text-zinc-400 block mt-2.5 pt-2 border-t border-zinc-200/60">1 sola exhibición (Tarjeta, Transferencia o Efectivo)</span>
                                 </div>
 
+                                @if($msiHabilitadoDetalle)
                                 {{-- Opción 2: Meses Sin Intereses --}}
                                 <div id="card-detalle-msi" onclick="seleccionarModalidadDetalle('msi')" class="relative bg-white border border-zinc-200 rounded-2xl p-4 shadow-2xs transition-all hover:border-zinc-400 cursor-pointer flex flex-col justify-between">
                                     <div>
@@ -238,43 +251,40 @@
                                                 <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-950">Meses Sin Intereses</span>
                                             </div>
                                             <span id="badge-pct-msi-display" class="bg-zinc-100 text-zinc-800 border border-zinc-200 text-[9.5px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider">
-                                                -{{ $pctMsi }}% + MSI
+                                                {{ $pctMsi > 0 ? "-{$pctMsi}% + MSI" : 'Sin Intereses' }}
                                             </span>
                                         </div>
                                         <div class="flex items-baseline gap-1 mt-1">
                                             <span id="price-msi-12-display" class="text-2xl sm:text-3xl font-bold text-zinc-950 font-sans tracking-tight">
-                                                $ {{ number_format($msi12Inicial, 2, '.', ',') }}
+                                                $ {{ number_format($cuotaPrincipalMsi, 2, '.', ',') }}
                                             </span>
-                                            <span id="price-msi-quota-label" class="text-[11px] font-bold text-zinc-600">/ mes (12 MSI)</span>
+                                            <span id="price-msi-quota-label" class="text-[11px] font-bold text-zinc-600">/ mes ({{ $maxMesesMsiDetalle }} MSI)</span>
                                         </div>
                                         <p class="text-xs font-medium text-zinc-500 mt-1">
                                             Total a MSI: <strong id="price-msi-total-display" class="font-bold text-zinc-950">$ {{ number_format($precioMsiInicial, 2, '.', ',') }} MXN</strong>
                                         </p>
                                     </div>
 
-                                    {{-- Desplegable / Detalle de plazos 3, 6, 9 y 12 meses seleccionables --}}
+                                    {{-- Desplegable / Detalle de plazos MSI seleccionables --}}
+                                    @php
+                                        $colsMsiGrid = count($mesesMsiDisponibles) === 1 ? 'grid-cols-1' : (count($mesesMsiDisponibles) === 2 ? 'grid-cols-2' : (count($mesesMsiDisponibles) === 3 ? 'grid-cols-3' : 'grid-cols-4'));
+                                        $cuotasMapDet = [3 => $msi3Inicial, 6 => $msi6Inicial, 9 => $msi9Inicial, 12 => $msi12Inicial];
+                                        $idMapDet = [3 => 'price-msi-3-display', 6 => 'price-msi-6-display', 9 => 'price-msi-9-display', 12 => 'price-msi-12-sub-display'];
+                                    @endphp
                                     <div class="mt-2.5 pt-2 border-t border-zinc-200/60 text-[10px] text-zinc-600">
                                         <span class="font-bold text-zinc-950 block mb-1">Elige a cuántos meses pagar:</span>
-                                        <div class="grid grid-cols-4 gap-1 text-center font-sans font-bold">
-                                            <div id="btn-msi-det-3" onclick="seleccionarMesesMsiDetalle(3, event)" class="cursor-pointer bg-white border border-zinc-200 hover:border-zinc-400 rounded-lg py-1 px-0.5 transition-all">
-                                                <span class="block text-[8.5px] text-zinc-500 uppercase font-sans">3 Meses</span>
-                                                <span id="price-msi-3-display" class="text-[10px] text-zinc-900 font-sans font-bold block">$ {{ number_format($msi3Inicial, 2, '.', ',') }}</span>
-                                            </div>
-                                            <div id="btn-msi-det-6" onclick="seleccionarMesesMsiDetalle(6, event)" class="cursor-pointer bg-white border border-zinc-200 hover:border-zinc-400 rounded-lg py-1 px-0.5 transition-all">
-                                                <span class="block text-[8.5px] text-zinc-500 uppercase font-sans">6 Meses</span>
-                                                <span id="price-msi-6-display" class="text-[10px] text-zinc-900 font-sans font-bold block">$ {{ number_format($msi6Inicial, 2, '.', ',') }}</span>
-                                            </div>
-                                            <div id="btn-msi-det-9" onclick="seleccionarMesesMsiDetalle(9, event)" class="cursor-pointer bg-white border border-zinc-200 hover:border-zinc-400 rounded-lg py-1 px-0.5 transition-all">
-                                                <span class="block text-[8.5px] text-zinc-500 uppercase font-sans">9 Meses</span>
-                                                <span id="price-msi-9-display" class="text-[10px] text-zinc-900 font-sans font-bold block">$ {{ number_format($msi9Inicial, 2, '.', ',') }}</span>
-                                            </div>
-                                            <div id="btn-msi-det-12" onclick="seleccionarMesesMsiDetalle(12, event)" class="cursor-pointer bg-zinc-950 border-2 border-zinc-950 rounded-lg py-1 px-0.5 shadow-xs transition-all text-white">
-                                                <span class="block text-[8.5px] text-zinc-300 font-bold uppercase font-sans">12 Meses</span>
-                                                <span id="price-msi-12-sub-display" class="text-[10px] text-white font-bold font-sans block">$ {{ number_format($msi12Inicial, 2, '.', ',') }}</span>
-                                            </div>
+                                        <div class="grid {{ $colsMsiGrid }} gap-1 text-center font-sans font-bold">
+                                            @foreach($mesesMsiDisponibles as $plazoM)
+                                                @php $esPlazoDef = ($plazoM === $maxMesesMsiDetalle); @endphp
+                                                <div id="btn-msi-det-{{ $plazoM }}" onclick="seleccionarMesesMsiDetalle({{ $plazoM }}, event)" class="cursor-pointer rounded-lg py-1 px-0.5 transition-all {{ $esPlazoDef ? 'bg-zinc-950 border-2 border-zinc-950 shadow-xs text-white' : 'bg-white border border-zinc-200 hover:border-zinc-400' }}">
+                                                    <span class="block text-[8.5px] uppercase font-sans {{ $esPlazoDef ? 'text-zinc-300 font-bold' : 'text-zinc-500' }}">{{ $plazoM }} Meses</span>
+                                                    <span id="{{ $idMapDet[$plazoM] }}" class="text-[10px] font-sans font-bold block {{ $esPlazoDef ? 'text-white' : 'text-zinc-900' }}">$ {{ number_format($cuotasMapDet[$plazoM], 2, '.', ',') }}</span>
+                                                </div>
+                                            @endforeach
                                         </div>
                                     </div>
                                 </div>
+                                @endif
                             </div>
 
                             <p class="text-xs text-zinc-400 pt-1">IVA incluido. Envío seguro garantizado y entrega coordinada con tu agente de ventas.</p>
@@ -404,7 +414,7 @@
                         <input type="hidden" name="color" id="input-color-seleccionado" value="{{ $primerDetalle->nombre ?? 'Original / Natural' }}">
                         <input type="hidden" name="subarticulo_id" id="input-subarticulo-id" value="{{ $primerDetalle->id ?? '' }}">
                         <input type="hidden" name="tipo_pago" id="input-tipo-pago-detalle" value="contado">
-                        <input type="hidden" name="meses_msi" id="input-meses-msi-detalle" value="12">
+                        <input type="hidden" name="meses_msi" id="input-meses-msi-detalle" value="{{ $maxMesesMsiDetalle ?? 12 }}">
                         <!-- Quantity -->
                         <div class="flex items-center border border-zinc-200 rounded-xl overflow-hidden h-12 bg-white flex-shrink-0">
                             <button type="button" onclick="const qty = document.getElementById('cantidad'); if(qty.value > 1) qty.value = parseInt(qty.value)-1;" class="qty-control-btn px-3 sm:px-4 py-2 hover:bg-zinc-50 text-zinc-700 font-bold transition-colors text-base" {{ $inicialAgotado || $producto->stock <= 0 ? 'disabled' : '' }}>-</button>
@@ -444,7 +454,7 @@
                             <input type="hidden" name="color" id="input-color-seleccionado-mobile" value="{{ $primerDetalle->nombre ?? 'Original / Natural' }}">
                             <input type="hidden" name="subarticulo_id" id="input-subarticulo-id-mobile" value="{{ $primerDetalle->id ?? '' }}">
                             <input type="hidden" name="tipo_pago" id="input-tipo-pago-detalle-mobile" value="contado">
-                            <input type="hidden" name="meses_msi" id="input-meses-msi-detalle-mobile" value="12">
+                            <input type="hidden" name="meses_msi" id="input-meses-msi-detalle-mobile" value="{{ $maxMesesMsiDetalle ?? 12 }}">
                             <button type="submit" 
                                     id="btn-add-to-cart-mobile-submit" 
                                     {{ $inicialAgotado || $producto->stock <= 0 ? 'disabled' : '' }} 
@@ -473,8 +483,11 @@
                 <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
                     @foreach($productosRelacionados as $rel)
                         @php
-                            $relPromoActiva = \App\Models\Producto::isCampanaPromocionalActiva();
-                            $relTieneDescuento = $relPromoActiva || $rel->tieneDescuento();
+                            $relPromoObj = \App\Models\Promocion::getActiva();
+                            $relPromoActiva = $rel->tienePromoMensualActiva();
+                            $relTieneMsi = $rel->tieneMsiActivo();
+                            $relMaxMsi = $relPromoObj?->max_meses_msi ?? 12;
+                            $relTieneDescuento = ($relPromoActiva && $rel->porcentaje_descuento_contado > 0) || (!$relPromoActiva && $rel->tieneDescuento());
                             $relPrecioVenta = $relPromoActiva ? $rel->precio_contado : ($rel->tieneDescuento() ? $rel->precio_descuento : $rel->precio);
                             $relPctDescuento = $relPromoActiva ? $rel->porcentaje_descuento_contado : $rel->porcentaje_descuento;
                             $relAgotado = (bool)($rel->isAgotado() || $rel->agotado || $rel->stock <= 0);
@@ -528,9 +541,9 @@
                                                     </span>
                                                 @endif
                                             </div>
-                                            @if($relPromoActiva)
+                                            @if($relTieneMsi)
                                                 <p class="text-[11px] text-zinc-500 mt-0.5 font-sans">
-                                                    o 12 MSI de <strong class="font-semibold text-zinc-700">$ {{ number_format($rel->getMensualidadMsi(12), 2, '.', ',') }}</strong>
+                                                    o {{ $relMaxMsi }} MSI de <strong class="font-semibold text-zinc-700">$ {{ number_format($rel->getMensualidadMsi($relMaxMsi), 2, '.', ',') }}</strong>
                                                 </p>
                                             @endif
                                         @else
@@ -539,6 +552,11 @@
                                                     $ {{ number_format($rel->precio, 2, '.', ',') }}
                                                 </span>
                                             </div>
+                                            @if($relTieneMsi)
+                                                <p class="text-[11px] text-zinc-500 mt-0.5 font-sans">
+                                                    o {{ $relMaxMsi }} MSI de <strong class="font-semibold text-zinc-700">$ {{ number_format($rel->getMensualidadMsi($relMaxMsi), 2, '.', ',') }}</strong>
+                                                </p>
+                                            @endif
                                         @endif
                                     </div>
                                 </div>
@@ -687,7 +705,7 @@
             // Actualizar Precio Dinámicamente (Contado y MSI)
             if (precioRaw > 0) {
                 const pctContado = parseFloat(btn.dataset.pctContado || 40);
-                const pctMsi = parseFloat(btn.dataset.pctMsi || 30);
+                const pctMsi = parseFloat(btn.dataset.pctMsi || 0);
                 const descPct = parseFloat(btn.dataset.descuentoPct || 0);
 
                 const formatMoney = (amount) => {
@@ -727,7 +745,7 @@
                 if (priceMsi12El) priceMsi12El.textContent = `$ ${formatMoney(currentMsiAmount)}`;
 
                 const badgeMsi = document.getElementById('badge-pct-msi-display');
-                if (badgeMsi) badgeMsi.textContent = `-${Math.round(pctMsi)}% + MSI`;
+                if (badgeMsi) badgeMsi.textContent = pctMsi > 0 ? `-${Math.round(pctMsi)}% + MSI` : 'Sin Intereses';
 
                 const priceMsiTotal = document.getElementById('price-msi-total-display');
                 if (priceMsiTotal) priceMsiTotal.textContent = `$ ${formatMoney(precioMsi)} MXN`;
@@ -932,7 +950,7 @@
             switchProductAcabado(key);
         }
 
-        let mesesMsiDetalleActual = 12;
+        let mesesMsiDetalleActual = {{ $maxMesesMsiDetalle ?? 12 }};
 
         function seleccionarMesesMsiDetalle(meses, event) {
             if (event) event.stopPropagation();

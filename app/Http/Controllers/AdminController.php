@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Producto;
 use App\Models\ProductoDetalle;
+use App\Models\Promocion;
 use App\Models\Pedido;
 use App\Models\Cupon;
 use App\Models\User;
@@ -97,11 +98,24 @@ class AdminController extends Controller
             });
         }
 
+        $promocionActiva = Promocion::getActiva();
+
         if ($request->filled('promo')) {
-            if ($request->promo === 'especial') {
-                $query->where('promo_especial', true);
-            } elseif ($request->promo === 'regular') {
-                $query->where('promo_especial', false);
+            if ($promocionActiva) {
+                $idsPromo = $promocionActiva->productos()->pluck('productos.id')->all();
+                if ($request->promo === 'especial') {
+                    $query->whereIn('id', $idsPromo);
+                } elseif ($request->promo === 'regular') {
+                    if (!empty($idsPromo)) {
+                        $query->whereNotIn('id', $idsPromo);
+                    }
+                }
+            } else {
+                if ($request->promo === 'especial') {
+                    $query->where('promo_especial', true);
+                } elseif ($request->promo === 'regular') {
+                    $query->where('promo_especial', false);
+                }
             }
         }
 
@@ -134,7 +148,11 @@ class AdminController extends Controller
               });
         })->count();
 
-        return view('Admin.productos.index', compact('productos', 'mueblesPublicos', 'totalUltimasPiezas'));
+        $totalPromoEspecial = $promocionActiva
+            ? $promocionActiva->productos()->count()
+            : Producto::where('promo_especial', true)->count();
+
+        return view('Admin.productos.index', compact('productos', 'mueblesPublicos', 'totalUltimasPiezas', 'promocionActiva', 'totalPromoEspecial'));
     }
 
     /**
@@ -274,6 +292,13 @@ class AdminController extends Controller
 
         $this->syncProductoDetalles($producto, $acabadosData);
 
+        if ($promoActiva = Promocion::getActiva()) {
+            if ($producto->promo_especial) {
+                $promoActiva->productos()->syncWithoutDetaching([$producto->id]);
+            }
+            Promocion::limpiarCache();
+        }
+
         return redirect()->route('admin.productos')->with('success', 'Mueble agregado con éxito al catálogo.');
     }
 
@@ -375,6 +400,15 @@ class AdminController extends Controller
         ]);
 
         $this->syncProductoDetalles($producto, $acabadosData);
+
+        if ($promoActiva = Promocion::getActiva()) {
+            if ($producto->promo_especial) {
+                $promoActiva->productos()->syncWithoutDetaching([$producto->id]);
+            } else {
+                $promoActiva->productos()->detach($producto->id);
+            }
+            Promocion::limpiarCache();
+        }
 
         return redirect()->route('admin.productos')->with('success', 'Mueble actualizado correctamente.');
     }
@@ -734,27 +768,45 @@ class AdminController extends Controller
     }
 
     /**
-     * Alterna (toggle) la promoción especial seleccionada (50% contado / 35% MSI) de un mueble.
+     * Alterna (toggle) la inclusión de un mueble en la promoción mensual activa.
      */
     public function toggleProductoPromoEspecial(Request $request, $id)
     {
         $producto = Producto::findOrFail($id);
-        $nuevoEstado = $request->has('promo_especial') ? (bool)$request->promo_especial : !$producto->promo_especial;
+        $promoActiva = Promocion::getActiva();
+
+        $estadoActual = $promoActiva ? $promoActiva->tieneProducto((int) $producto->id) : (bool) $producto->promo_especial;
+        $nuevoEstado = $request->has('promo_especial') ? (bool)$request->promo_especial : !$estadoActual;
         $producto->update(['promo_especial' => $nuevoEstado]);
+
+        if ($promoActiva) {
+            if ($nuevoEstado) {
+                $promoActiva->productos()->syncWithoutDetaching([$producto->id]);
+            } else {
+                $promoActiva->productos()->detach($producto->id);
+            }
+            Promocion::limpiarCache();
+
+            $msg = $nuevoEstado
+                ? 'El mueble "' . $producto->nombre . '" ahora está incluido en "' . $promoActiva->nombre . '" (' . $promoActiva->porcentaje_contado . '% Contado / ' . $promoActiva->porcentaje_msi . '% MSI).'
+                : ($promoActiva->aplica_a_todos
+                    ? 'El mueble "' . $producto->nombre . '" ahora tiene el descuento general de "' . $promoActiva->nombre . '" (' . $promoActiva->porcentaje_contado_general . '% Contado / ' . $promoActiva->porcentaje_msi_general . '% MSI).'
+                    : 'El mueble "' . $producto->nombre . '" fue quitado de la promoción "' . $promoActiva->nombre . '".');
+        } else {
+            $msg = $nuevoEstado
+                ? 'El mueble "' . $producto->nombre . '" fue marcado como seleccionado para promoción.'
+                : 'El mueble "' . $producto->nombre . '" fue desmarcado de promoción especial.';
+        }
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
-                'promo_especial' => $producto->promo_especial,
-                'message' => $producto->promo_especial
-                    ? 'El mueble "' . $producto->nombre . '" ahora tiene la PROMO ESPECIAL (50% Contado / 35% MSI).'
-                    : 'El mueble "' . $producto->nombre . '" ahora tiene la PROMO REGULAR (40% Contado / 30% MSI).',
+                'promo_especial' => $nuevoEstado,
+                'message' => $msg,
             ]);
         }
 
-        return redirect()->back()->with('success', $producto->promo_especial
-            ? 'El mueble "' . $producto->nombre . '" ahora tiene la PROMO ESPECIAL (50% Contado / 35% MSI).'
-            : 'El mueble "' . $producto->nombre . '" ahora tiene la PROMO REGULAR (40% Contado / 30% MSI).');
+        return redirect()->back()->with('success', $msg);
     }
 
     /**
@@ -860,6 +912,316 @@ class AdminController extends Controller
 
         return redirect()->route('admin.productos')
             ->with('success', "Descuento del {$porcentaje}% aplicado a \"{$producto->nombre}\" y a sus subartículos. Precio final base: \${$precioConDescuento}.");
+    }
+
+    // --- CRUD DE PROMOCIONES DEL MES (PAGO DE CONTADO Y PAGO A MESES MSI) ---
+
+    /**
+     * Lista todas las promociones mensuales y permite seleccionar cuál está activa en la tienda.
+     */
+    public function promocionesIndex(Request $request)
+    {
+        if ($res = $this->verificarAccesoGeneralAdmin()) return $res;
+
+        $query = Promocion::with(['productos' => function ($q) {
+            $q->with('detalles')->orderBy('nombre');
+        }])->withCount('productos');
+
+        if ($request->filled('mes')) {
+            $query->where('mes', (int) $request->mes);
+        }
+
+        $promociones = $query
+            ->orderByDesc('activa')
+            ->orderByDesc('anio')
+            ->orderByDesc('mes')
+            ->orderByDesc('created_at')
+            ->get();
+
+        $promocionActiva = Promocion::getActiva();
+        if ($promocionActiva) {
+            $promocionActiva->loadCount('productos');
+        }
+
+        $todasLasPromociones = Promocion::orderByDesc('activa')
+            ->orderByDesc('anio')
+            ->orderByDesc('mes')
+            ->orderBy('nombre')
+            ->get();
+
+        $meses = Promocion::MESES;
+
+        return view('Admin.promociones.index', compact(
+            'promociones',
+            'promocionActiva',
+            'todasLasPromociones',
+            'meses'
+        ));
+    }
+
+    /**
+     * Muestra el formulario para crear una nueva promoción mensual.
+     */
+    public function promocionesCrear()
+    {
+        if ($res = $this->verificarAccesoGeneralAdmin()) return $res;
+
+        $productos = Producto::with('detalles')
+            ->orderByDesc('activo')
+            ->orderBy('nombre')
+            ->get();
+
+        $categorias = $productos->pluck('categoria')->filter()->unique()->sort()->values();
+        $meses = Promocion::MESES;
+        $plazosMsi = Promocion::PLAZOS_MSI_VALIDOS;
+        $promocion = new Promocion([
+            'mes'                        => (int) now('America/Mexico_City')->month,
+            'anio'                       => (int) now('America/Mexico_City')->year,
+            'porcentaje_contado'         => 40,
+            'porcentaje_msi'             => 30,
+            'meses_msi'                  => [3, 6, 9, 12],
+            'aplica_a_todos'             => false,
+            'porcentaje_contado_general' => 0,
+            'porcentaje_msi_general'     => 0,
+            'activa'                     => false,
+        ]);
+        $productosSeleccionadosIds = [];
+
+        return view('Admin.promociones.formulario', compact(
+            'promocion',
+            'productos',
+            'categorias',
+            'meses',
+            'plazosMsi',
+            'productosSeleccionadosIds'
+        ));
+    }
+
+    /**
+     * Guarda una nueva promoción mensual con sus porcentajes y muebles seleccionados.
+     */
+    public function promocionesGuardar(Request $request)
+    {
+        if ($res = $this->verificarAccesoGeneralAdmin()) return $res;
+
+        $datos = $this->validarDatosPromocion($request);
+
+        $promocion = null;
+        DB::transaction(function () use ($datos, $request, &$promocion) {
+            $promocion = Promocion::create([
+                'nombre'                     => $datos['nombre'],
+                'mes'                        => $datos['mes'],
+                'anio'                       => $datos['anio'],
+                'descripcion'                => $datos['descripcion'],
+                'porcentaje_contado'         => $datos['porcentaje_contado'],
+                'porcentaje_msi'             => $datos['porcentaje_msi'],
+                'meses_msi'                  => $datos['meses_msi'],
+                'aplica_a_todos'             => $datos['aplica_a_todos'],
+                'porcentaje_contado_general' => $datos['porcentaje_contado_general'],
+                'porcentaje_msi_general'     => $datos['porcentaje_msi_general'],
+                'activa'                     => false,
+            ]);
+
+            $promocion->productos()->sync($datos['producto_ids']);
+
+            if ($request->boolean('activar_ahora')) {
+                $promocion->activar();
+            }
+        });
+
+        Promocion::limpiarCache();
+
+        $msg = 'Promoción "' . $promocion->nombre . '" creada con éxito (' . count($datos['producto_ids']) . ' mueble(s) seleccionado(s)).';
+        if ($promocion->activa) {
+            $msg .= ' Ya está activa en la tienda.';
+        }
+
+        return redirect()->route('admin.promociones')->with('success', $msg);
+    }
+
+    /**
+     * Muestra el formulario para editar una promoción mensual existente.
+     */
+    public function promocionesEditar($id)
+    {
+        if ($res = $this->verificarAccesoGeneralAdmin()) return $res;
+
+        $promocion = Promocion::with('productos')->findOrFail($id);
+        $productos = Producto::with('detalles')
+            ->orderByDesc('activo')
+            ->orderBy('nombre')
+            ->get();
+
+        $categorias = $productos->pluck('categoria')->filter()->unique()->sort()->values();
+        $meses = Promocion::MESES;
+        $plazosMsi = Promocion::PLAZOS_MSI_VALIDOS;
+        $productosSeleccionadosIds = $promocion->productos->pluck('id')->map(fn ($pid) => (int) $pid)->all();
+
+        return view('Admin.promociones.formulario', compact(
+            'promocion',
+            'productos',
+            'categorias',
+            'meses',
+            'plazosMsi',
+            'productosSeleccionadosIds'
+        ));
+    }
+
+    /**
+     * Actualiza una promoción mensual existente.
+     */
+    public function promocionesActualizar(Request $request, $id)
+    {
+        if ($res = $this->verificarAccesoGeneralAdmin()) return $res;
+
+        $promocion = Promocion::findOrFail($id);
+        $datos = $this->validarDatosPromocion($request);
+
+        DB::transaction(function () use ($promocion, $datos, $request) {
+            $promocion->update([
+                'nombre'                     => $datos['nombre'],
+                'mes'                        => $datos['mes'],
+                'anio'                       => $datos['anio'],
+                'descripcion'                => $datos['descripcion'],
+                'porcentaje_contado'         => $datos['porcentaje_contado'],
+                'porcentaje_msi'             => $datos['porcentaje_msi'],
+                'meses_msi'                  => $datos['meses_msi'],
+                'aplica_a_todos'             => $datos['aplica_a_todos'],
+                'porcentaje_contado_general' => $datos['porcentaje_contado_general'],
+                'porcentaje_msi_general'     => $datos['porcentaje_msi_general'],
+            ]);
+
+            $promocion->productos()->sync($datos['producto_ids']);
+
+            if ($request->boolean('activar_ahora')) {
+                $promocion->activar();
+            } elseif ($promocion->activa) {
+                $promocion->sincronizarColumnaPromoEspecial();
+            }
+        });
+
+        Promocion::limpiarCache();
+
+        return redirect()->route('admin.promociones')
+            ->with('success', 'Promoción "' . $promocion->nombre . '" actualizada correctamente (' . count($datos['producto_ids']) . ' mueble(s) seleccionado(s)).');
+    }
+
+    /**
+     * Activa una promoción específica como la promoción vigente del mes en la tienda.
+     */
+    public function promocionesActivar($id)
+    {
+        if ($res = $this->verificarAccesoGeneralAdmin()) return $res;
+
+        $promocion = Promocion::findOrFail($id);
+        $promocion->activar();
+
+        return redirect()->route('admin.promociones')
+            ->with('success', 'La promoción "' . $promocion->nombre . '" ahora está colocada y activa en toda la tienda.');
+    }
+
+    /**
+     * Desactiva una promoción específica.
+     */
+    public function promocionesDesactivar($id)
+    {
+        if ($res = $this->verificarAccesoGeneralAdmin()) return $res;
+
+        $promocion = Promocion::findOrFail($id);
+        $promocion->desactivar();
+
+        return redirect()->route('admin.promociones')
+            ->with('success', 'La promoción "' . $promocion->nombre . '" fue desactivada. La tienda volvió a los precios regulares.');
+    }
+
+    /**
+     * Permite elegir rápidamente qué promoción colocar en la tienda desde el selector superior (o desactivar todas).
+     */
+    public function promocionesSeleccionarMes(Request $request)
+    {
+        if ($res = $this->verificarAccesoGeneralAdmin()) return $res;
+
+        $promocionId = $request->input('promocion_id');
+
+        if (empty($promocionId) || $promocionId === 'ninguna') {
+            Promocion::where('activa', true)->update(['activa' => false]);
+            Promocion::limpiarCache();
+            return redirect()->route('admin.promociones')
+                ->with('success', 'Se desactivaron las promociones mensuales. La tienda muestra ahora precios regulares.');
+        }
+
+        $promocion = Promocion::findOrFail($promocionId);
+        $promocion->activar();
+
+        return redirect()->route('admin.promociones')
+            ->with('success', 'Promoción del mes actualizada: "' . $promocion->nombre . '" ahora está activa en la tienda.');
+    }
+
+    /**
+     * Elimina una promoción mensual.
+     */
+    public function promocionesEliminar($id)
+    {
+        if ($res = $this->verificarAccesoGeneralAdmin()) return $res;
+
+        $promocion = Promocion::findOrFail($id);
+        $nombre = $promocion->nombre;
+        $promocion->delete();
+        Promocion::limpiarCache();
+
+        return redirect()->route('admin.promociones')
+            ->with('success', 'La promoción "' . $nombre . '" fue eliminada correctamente.');
+    }
+
+    /**
+     * Valida y normaliza los campos del formulario de creación/edición de una promoción.
+     */
+    private function validarDatosPromocion(Request $request): array
+    {
+        $request->validate([
+            'nombre'                     => 'required|string|max:150',
+            'mes'                        => 'nullable|integer|min:1|max:12',
+            'anio'                       => 'nullable|integer|min:2024|max:2100',
+            'descripcion'                => 'nullable|string|max:1000',
+            'porcentaje_contado'         => 'required|integer|min:0|max:99',
+            'porcentaje_msi'             => 'required|integer|min:0|max:99',
+            'meses_msi'                  => 'nullable|array',
+            'meses_msi.*'                => 'integer|in:3,6,9,12',
+            'aplica_a_todos'             => 'nullable|boolean',
+            'porcentaje_contado_general' => 'nullable|integer|min:0|max:99',
+            'porcentaje_msi_general'     => 'nullable|integer|min:0|max:99',
+            'producto_ids'               => 'nullable|array',
+            'producto_ids.*'             => 'integer|exists:productos,id',
+        ]);
+
+        $aplicaATodos = $request->boolean('aplica_a_todos');
+        $productoIds = array_values(array_unique(array_map('intval', $request->input('producto_ids', []))));
+
+        if (!$aplicaATodos && empty($productoIds)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'producto_ids' => 'Selecciona al menos un mueble para esta promoción, o activa la opción para aplicar también a todo el catálogo.',
+            ]);
+        }
+
+        $mesesMsi = array_values(array_unique(array_filter(
+            array_map('intval', $request->input('meses_msi', [])),
+            fn (int $m) => in_array($m, Promocion::PLAZOS_MSI_VALIDOS, true)
+        )));
+        sort($mesesMsi);
+
+        return [
+            'nombre'                     => trim((string) $request->input('nombre')),
+            'mes'                        => $request->filled('mes') ? (int) $request->input('mes') : null,
+            'anio'                       => $request->filled('anio') ? (int) $request->input('anio') : null,
+            'descripcion'                => $request->filled('descripcion') ? trim((string) $request->input('descripcion')) : null,
+            'porcentaje_contado'         => (int) $request->input('porcentaje_contado', 0),
+            'porcentaje_msi'             => !empty($mesesMsi) ? (int) $request->input('porcentaje_msi', 0) : 0,
+            'meses_msi'                  => $mesesMsi,
+            'aplica_a_todos'             => $aplicaATodos,
+            'porcentaje_contado_general' => $aplicaATodos ? (int) $request->input('porcentaje_contado_general', 0) : 0,
+            'porcentaje_msi_general'     => ($aplicaATodos && !empty($mesesMsi)) ? (int) $request->input('porcentaje_msi_general', 0) : 0,
+            'producto_ids'               => $productoIds,
+        ];
     }
 
     // --- CRUD DE CUPONES (DESCUENTOS) ---

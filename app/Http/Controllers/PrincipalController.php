@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Producto;
 use App\Models\ProductoDetalle;
+use App\Models\Promocion;
 use App\Models\Pedido;
 use App\Models\DetallePedido;
 use App\Models\User;
@@ -343,44 +344,66 @@ class PrincipalController extends Controller
 
         $carrito = session()->get('carrito', []);
         $favoritos = session()->get('favoritos', []);
-        $promoActiva = Producto::isCampanaPromocionalActiva();
-        
+        $promocionActiva = Promocion::getActiva();
+        $mesesMsiDisponibles = $promocionActiva ? $promocionActiva->meses_msi_lista : [];
+        $msiGlobalHabilitado = !empty($mesesMsiDisponibles);
+
         $subtotal = 0;
         $subtotalContado = 0;
         $subtotalMsi = 0;
-        foreach ($carrito as $id => $item) {
-            $base = (float)($item['precio_original'] ?? $item['precio']);
-            $isEspecial = !empty($item['es_promo_especial']);
+        $algunItemConPromo = false;
+        $algunItemConMsi = false;
+        $maxPctContadoCarrito = 0;
+        $maxPctMsiCarrito = 0;
+
+        foreach ($carrito as $id => &$item) {
             $prodModel = Producto::find($item['producto_id'] ?? $id);
-            if ($prodModel) {
-                $isEspecial = $prodModel->isPromoEspecial();
+            $calc = $this->calcularPreciosItemPromocion($item, $prodModel, $promocionActiva);
+
+            $item['precio_base_original'] = $calc['base'];
+            $item['precio_contado'] = $calc['precio_contado'];
+            $item['precio_msi'] = $calc['precio_msi'];
+            $item['pct_contado'] = $calc['pct_contado'];
+            $item['pct_msi'] = $calc['pct_msi'];
+            $item['es_promo_especial'] = $calc['es_promo_especial'];
+            $item['tiene_promo_mensual'] = $calc['tiene_promo_mensual'];
+            $item['tiene_msi'] = $calc['tiene_msi'];
+            $item['con_descuento'] = $calc['con_descuento'];
+            $item['precio'] = $calc['precio_contado'];
+
+            if ($calc['tiene_promo_mensual']) {
+                $algunItemConPromo = true;
+                $maxPctContadoCarrito = max($maxPctContadoCarrito, $calc['pct_contado']);
+            }
+            if ($calc['tiene_msi']) {
+                $algunItemConMsi = true;
+                $maxPctMsiCarrito = max($maxPctMsiCarrito, $calc['pct_msi']);
             }
 
-            if ($promoActiva) {
-                $pContado = round($base * ($isEspecial ? 0.50 : 0.60), 2);
-                $pMsi = round($base * ($isEspecial ? 0.65 : 0.70), 2);
-            } else {
-                $pContado = (float)($item['precio'] ?? $base);
-                $pMsi = $pContado;
-            }
-
-            $subtotalContado += $pContado * $item['cantidad'];
-            $subtotalMsi += $pMsi * $item['cantidad'];
+            $subtotalContado += $calc['precio_contado'] * $item['cantidad'];
+            $subtotalMsi += $calc['precio_msi'] * $item['cantidad'];
         }
+        unset($item);
 
-        $tipoPagoSeleccionado = $promoActiva ? session()->get('tipo_pago_seleccionado', 'contado') : 'contado';
-        if ($promoActiva && request()->has('tipo_pago') && in_array(request()->query('tipo_pago'), ['contado', 'msi'])) {
+        $promoActiva = $algunItemConPromo;
+        $msiHabilitado = $algunItemConMsi && $msiGlobalHabilitado;
+
+        $tipoPagoSeleccionado = $msiHabilitado ? session()->get('tipo_pago_seleccionado', 'contado') : 'contado';
+        if ($msiHabilitado && request()->has('tipo_pago') && in_array(request()->query('tipo_pago'), ['contado', 'msi'])) {
             $tipoPagoSeleccionado = request()->query('tipo_pago');
             session()->put('tipo_pago_seleccionado', $tipoPagoSeleccionado);
+        } elseif (!$msiHabilitado) {
+            $tipoPagoSeleccionado = 'contado';
         }
 
-        $mesesMsiSeleccionado = (int) session()->get('meses_msi_seleccionado', 12);
-        if ($promoActiva && request()->has('meses_msi') && in_array((int)request()->query('meses_msi'), [3, 6, 9, 12])) {
+        $defaultMesesMsi = !empty($mesesMsiDisponibles) ? max($mesesMsiDisponibles) : 12;
+        $mesesMsiSeleccionado = (int) session()->get('meses_msi_seleccionado', $defaultMesesMsi);
+        if ($msiHabilitado && request()->has('meses_msi') && in_array((int)request()->query('meses_msi'), $mesesMsiDisponibles, true)) {
             $mesesMsiSeleccionado = (int) request()->query('meses_msi');
             session()->put('meses_msi_seleccionado', $mesesMsiSeleccionado);
         }
-        if (!in_array($mesesMsiSeleccionado, [3, 6, 9, 12])) {
-            $mesesMsiSeleccionado = 12;
+        if (!empty($mesesMsiDisponibles) && !in_array($mesesMsiSeleccionado, $mesesMsiDisponibles, true)) {
+            $mesesMsiSeleccionado = $defaultMesesMsi;
         }
 
         // Calcular cupón de descuento
@@ -422,8 +445,67 @@ class PrincipalController extends Controller
             'carrito', 'favoritos', 'subtotal', 'subtotalContado', 'subtotalMsi',
             'totalContado', 'totalMsi', 'cuotaMsi12', 'cuotaMsi9', 'cuotaMsi6', 'cuotaMsi3',
             'envio', 'envioContado', 'envioMsi', 'descuento', 'total', 'cuponAplicado',
-            'frecuentementeComprados', 'tipoPagoSeleccionado', 'mesesMsiSeleccionado', 'promoActiva'
+            'frecuentementeComprados', 'tipoPagoSeleccionado', 'mesesMsiSeleccionado',
+            'promoActiva', 'msiHabilitado', 'mesesMsiDisponibles', 'promocionActiva',
+            'maxPctContadoCarrito', 'maxPctMsiCarrito'
         ));
+    }
+
+    /**
+     * Calcula precios dinámicos de contado y MSI para un artículo del carrito según la promoción mensual activa.
+     */
+    private function calcularPreciosItemPromocion(array $item, ?Producto $prodModel, ?Promocion $promocionActiva, ?ProductoDetalle $detalle = null): array
+    {
+        $base = ($detalle && $detalle->precio !== null)
+            ? (float) $detalle->precio
+            : (float) ($item['precio_original'] ?? $prodModel?->precio ?? $item['precio'] ?? 0);
+
+        $productoId = (int) ($prodModel?->id ?? $item['producto_id'] ?? 0);
+        $tienePromoMensual = $promocionActiva && $productoId > 0 && $promocionActiva->aplicaAProducto($productoId);
+
+        if ($tienePromoMensual) {
+            $esEspecial = $promocionActiva->tieneProducto($productoId);
+            $pctContado = $promocionActiva->porcentajeContadoParaProducto($productoId);
+            $tieneMsi = $promocionActiva->tieneMsi();
+            $pctMsi = $tieneMsi ? $promocionActiva->porcentajeMsiParaProducto($productoId) : 0;
+
+            $precioContado = round($base * (1 - ($pctContado / 100)), 2);
+            $precioMsi = $tieneMsi ? round($base * (1 - ($pctMsi / 100)), 2) : $precioContado;
+
+            return [
+                'base'                => $base,
+                'tiene_promo_mensual' => true,
+                'tiene_msi'           => $tieneMsi,
+                'es_promo_especial'   => $esEspecial,
+                'pct_contado'         => $pctContado,
+                'pct_msi'             => $pctMsi,
+                'precio_contado'      => $precioContado,
+                'precio_msi'          => $precioMsi,
+                'con_descuento'       => $pctContado > 0 || $pctMsi > 0,
+            ];
+        }
+
+        // Fuera de la promoción mensual: aplicar descuento individual del subartículo o producto si existe
+        $pctDirecto = 0;
+        if ($detalle && $detalle->getRawOriginal('porcentaje_descuento')) {
+            $pctDirecto = (int) $detalle->getRawOriginal('porcentaje_descuento');
+        } elseif ($prodModel && $prodModel->getRawOriginal('porcentaje_descuento')) {
+            $pctDirecto = (int) $prodModel->getRawOriginal('porcentaje_descuento');
+        }
+
+        $precioDirecto = $pctDirecto > 0 ? round($base * (1 - ($pctDirecto / 100)), 2) : $base;
+
+        return [
+            'base'                => $base,
+            'tiene_promo_mensual' => false,
+            'tiene_msi'           => false,
+            'es_promo_especial'   => false,
+            'pct_contado'         => $pctDirecto,
+            'pct_msi'             => 0,
+            'precio_contado'      => $precioDirecto,
+            'precio_msi'          => $precioDirecto,
+            'con_descuento'       => $pctDirecto > 0,
+        ];
     }
 
     /**
@@ -527,45 +609,35 @@ class PrincipalController extends Controller
             }
             $carrito[$itemKey]['cantidad'] = $nuevaCantidad;
         } else {
-            $promoActiva = Producto::isCampanaPromocionalActiva();
-            $isEspecial = $producto->isPromoEspecial();
-            $precioBase = $precioUnitario;
-
-            if ($promoActiva) {
-                $pctContado = $isEspecial ? 50 : 40;
-                $pctMsi = $isEspecial ? 35 : 30;
-                $precioContado = round($precioBase * (1 - $pctContado / 100), 2);
-                $precioMsi = round($precioBase * (1 - $pctMsi / 100), 2);
-                $conDescuento = true;
-                $precioEfectivo = $precioContado;
-            } else {
-                $pctContado = (int)($detalle?->porcentaje_descuento ?? $producto->porcentaje_descuento ?? 0);
-                $pctMsi = 0;
-                $conDescuento = $pctContado > 0;
-                $precioEfectivo = $conDescuento ? round($precioBase * (1 - $pctContado / 100), 2) : $precioBase;
-                $precioContado = $precioEfectivo;
-                $precioMsi = $precioEfectivo;
-            }
+            $promocionActiva = Promocion::getActiva();
+            $calc = $this->calcularPreciosItemPromocion(
+                ['producto_id' => $producto->id, 'precio_original' => $precioUnitario, 'precio' => $precioUnitario],
+                $producto,
+                $promocionActiva,
+                $detalle
+            );
 
             $carrito[$itemKey] = [
-                'producto_id'        => $producto->id,
-                'subarticulo_id'     => $detalleId,
-                'nombre'             => $producto->nombre,
-                'subarticulo_nombre' => $nombreSub,
-                'sku'                => $skuSub,
-                'precio'             => $precioEfectivo,
-                'precio_original'    => $precioBase,
-                'precio_contado'     => $precioContado,
-                'precio_msi'         => $precioMsi,
-                'pct_contado'        => $pctContado,
-                'pct_msi'            => $pctMsi,
-                'es_promo_especial'  => $isEspecial,
-                'con_descuento'      => $conDescuento,
-                'imagen_url'         => $imagenUrl,
-                'cantidad'           => $cantidad,
-                'categoria'          => $producto->categoria,
-                'color'              => $nombreSub,
-                'stock_disponible'   => $stockDisponible,
+                'producto_id'         => $producto->id,
+                'subarticulo_id'      => $detalleId,
+                'nombre'              => $producto->nombre,
+                'subarticulo_nombre'  => $nombreSub,
+                'sku'                 => $skuSub,
+                'precio'              => $calc['precio_contado'],
+                'precio_original'     => $calc['base'],
+                'precio_contado'      => $calc['precio_contado'],
+                'precio_msi'          => $calc['precio_msi'],
+                'pct_contado'         => $calc['pct_contado'],
+                'pct_msi'             => $calc['pct_msi'],
+                'es_promo_especial'   => $calc['es_promo_especial'],
+                'tiene_promo_mensual' => $calc['tiene_promo_mensual'],
+                'tiene_msi'           => $calc['tiene_msi'],
+                'con_descuento'       => $calc['con_descuento'],
+                'imagen_url'          => $imagenUrl,
+                'cantidad'            => $cantidad,
+                'categoria'           => $producto->categoria,
+                'color'               => $nombreSub,
+                'stock_disponible'    => $stockDisponible,
             ];
         }
 
@@ -783,47 +855,55 @@ class PrincipalController extends Controller
             return redirect()->route('carrito')->with('error', 'Tu carrito está vacío. Agrega algún mueble para comprar.');
         }
 
-        $promoActiva = Producto::isCampanaPromocionalActiva();
+        $promocionActiva = Promocion::getActiva();
+        $mesesMsiDisponibles = $promocionActiva ? $promocionActiva->meses_msi_lista : [];
+        $msiGlobalHabilitado = !empty($mesesMsiDisponibles);
 
-        $tipoPagoInicial = $promoActiva ? $request->query('tipo_pago', session('tipo_pago_seleccionado', 'contado')) : 'contado';
+        $subtotalContado = 0;
+        $subtotalMsi = 0;
+        $algunItemConPromo = false;
+        $algunItemConMsi = false;
+
+        foreach ($carrito as $id => &$item) {
+            $prodModel = Producto::find($item['producto_id'] ?? $id);
+            $calc = $this->calcularPreciosItemPromocion($item, $prodModel, $promocionActiva);
+
+            $item['precio_base_original'] = $calc['base'];
+            $item['precio_contado'] = $calc['precio_contado'];
+            $item['precio_msi'] = $calc['precio_msi'];
+            $item['pct_contado'] = $calc['pct_contado'];
+            $item['pct_msi'] = $calc['pct_msi'];
+            $item['es_promo_especial'] = $calc['es_promo_especial'];
+            $item['tiene_promo_mensual'] = $calc['tiene_promo_mensual'];
+            $item['tiene_msi'] = $calc['tiene_msi'];
+
+            if ($calc['tiene_promo_mensual']) {
+                $algunItemConPromo = true;
+            }
+            if ($calc['tiene_msi']) {
+                $algunItemConMsi = true;
+            }
+
+            $subtotalContado += $calc['precio_contado'] * $item['cantidad'];
+            $subtotalMsi += $calc['precio_msi'] * $item['cantidad'];
+        }
+        unset($item);
+
+        $promoActiva = $algunItemConPromo;
+        $msiHabilitado = $algunItemConMsi && $msiGlobalHabilitado;
+
+        $tipoPagoInicial = $msiHabilitado ? $request->query('tipo_pago', session('tipo_pago_seleccionado', 'contado')) : 'contado';
         if (!in_array($tipoPagoInicial, ['contado', 'msi'])) {
             $tipoPagoInicial = 'contado';
         }
         session()->put('tipo_pago_seleccionado', $tipoPagoInicial);
 
-        $mesesMsiInicial = (int) $request->query('meses_msi', session('meses_msi_seleccionado', 12));
-        if (!in_array($mesesMsiInicial, [3, 6, 9, 12])) {
-            $mesesMsiInicial = 12;
+        $defaultMesesMsi = !empty($mesesMsiDisponibles) ? max($mesesMsiDisponibles) : 12;
+        $mesesMsiInicial = (int) $request->query('meses_msi', session('meses_msi_seleccionado', $defaultMesesMsi));
+        if (!empty($mesesMsiDisponibles) && !in_array($mesesMsiInicial, $mesesMsiDisponibles, true)) {
+            $mesesMsiInicial = $defaultMesesMsi;
         }
         session()->put('meses_msi_seleccionado', $mesesMsiInicial);
-
-        $subtotalContado = 0;
-        $subtotalMsi = 0;
-        foreach ($carrito as $id => &$item) {
-            $base = (float)($item['precio_original'] ?? $item['precio']);
-            $isEspecial = !empty($item['es_promo_especial']);
-            $prodModel = Producto::find($item['producto_id'] ?? $id);
-            if ($prodModel) {
-                $isEspecial = $prodModel->isPromoEspecial();
-            }
-
-            if ($promoActiva) {
-                $pContado = round($base * ($isEspecial ? 0.50 : 0.60), 2);
-                $pMsi = round($base * ($isEspecial ? 0.65 : 0.70), 2);
-            } else {
-                $pContado = (float)($item['precio'] ?? $base);
-                $pMsi = $pContado;
-            }
-
-            $item['precio_base_original'] = $base;
-            $item['precio_contado'] = $pContado;
-            $item['precio_msi'] = $pMsi;
-            $item['es_promo_especial'] = $isEspecial;
-
-            $subtotalContado += $pContado * $item['cantidad'];
-            $subtotalMsi += $pMsi * $item['cantidad'];
-        }
-        unset($item);
 
         $subtotal = $subtotalContado;
 
@@ -855,7 +935,7 @@ class PrincipalController extends Controller
         return view('Principal.checkout', compact(
             'carrito', 'subtotal', 'envio', 'descuento', 'descuentoMsi', 'envioMsi', 'total', 'cuponAplicado',
             'subtotalContado', 'subtotalMsi', 'totalMsi', 'cuotaMsi12', 'cuotaMsi9', 'cuotaMsi6', 'cuotaMsi3',
-            'tipoPagoInicial', 'mesesMsiInicial', 'promoActiva'
+            'tipoPagoInicial', 'mesesMsiInicial', 'promoActiva', 'msiHabilitado', 'mesesMsiDisponibles', 'promocionActiva'
         ));
     }
 
@@ -1024,17 +1104,20 @@ class PrincipalController extends Controller
                 $this->liberarReserva($anterior);
             }
 
-            $promoActiva = Producto::isCampanaPromocionalActiva();
+            $promocionActiva = Promocion::getActiva();
+            $mesesMsiDisponibles = $promocionActiva ? $promocionActiva->meses_msi_lista : [];
+            $msiDisponibleGlobal = !empty($mesesMsiDisponibles);
 
-            $tipoPago = $promoActiva ? $request->input('tipo_pago', 'contado') : 'contado';
-            if (!in_array($tipoPago, ['contado', 'msi'])) {
-                $tipoPago = 'contado';
+            $tipoPagoSolicitado = $msiDisponibleGlobal ? $request->input('tipo_pago', 'contado') : 'contado';
+            if (!in_array($tipoPagoSolicitado, ['contado', 'msi'])) {
+                $tipoPagoSolicitado = 'contado';
             }
-            $mesesMsi = (int) $request->input('meses_msi', 12);
-            if (!in_array($mesesMsi, [3, 6, 9, 12])) {
-                $mesesMsi = 12;
+            $defaultMesesMsi = !empty($mesesMsiDisponibles) ? max($mesesMsiDisponibles) : 12;
+            $mesesMsi = (int) $request->input('meses_msi', $defaultMesesMsi);
+            if (!empty($mesesMsiDisponibles) && !in_array($mesesMsi, $mesesMsiDisponibles, true)) {
+                $mesesMsi = $defaultMesesMsi;
             }
-            $tipoPagoGuardar = ($promoActiva && $tipoPago === 'msi') ? "msi_{$mesesMsi}" : 'contado';
+            $algunItemMsiPedido = false;
             $currency = strtolower(config('services.stripe.currency', 'mxn'));
             $requiereFactura = (bool) $request->has('requiere_factura');
 
@@ -1111,24 +1194,23 @@ class PrincipalController extends Controller
                     'agotado' => $nuevoStock <= 0,
                 ]);
 
-                $base = ($detalleSub && $detalleSub->precio !== null)
-                    ? (float) $detalleSub->precio
-                    : (float) ($item['precio_original'] ?? $producto->precio ?? $item['precio']);
-                $isEspecial = $producto->isPromoEspecial();
+                $calc = $this->calcularPreciosItemPromocion($item, $producto, $promocionActiva, $detalleSub);
 
-                if ($promoActiva) {
-                    if ($tipoPago === 'msi') {
-                        // 35% de descuento en seleccionados, 30% en los demás
-                        $itemPrecio = round($base * ($isEspecial ? 0.65 : 0.70), 2);
-                        $descLabel = ' (' . ($isEspecial ? '35% desc. + MSI' : '30% desc. + MSI') . ')';
+                if ($calc['tiene_promo_mensual']) {
+                    if ($tipoPagoSolicitado === 'msi' && $calc['tiene_msi']) {
+                        $algunItemMsiPedido = true;
+                        $itemPrecio = $calc['precio_msi'];
+                        $descLabel = $calc['pct_msi'] > 0
+                            ? " ({$calc['pct_msi']}% desc. + MSI)"
+                            : ' (MSI)';
                     } else {
-                        // 50% de descuento en seleccionados, 40% en los demás
-                        $itemPrecio = round($base * ($isEspecial ? 0.50 : 0.60), 2);
-                        $descLabel = ' (' . ($isEspecial ? '50% desc. Contado' : '40% desc. Contado') . ')';
+                        $itemPrecio = $calc['precio_contado'];
+                        $descLabel = $calc['pct_contado'] > 0
+                            ? " ({$calc['pct_contado']}% desc. Contado)"
+                            : '';
                     }
                 } else {
-                    $pctNormal = (int) ($detalleSub?->porcentaje_descuento ?? $producto->porcentaje_descuento ?? 0);
-                    $itemPrecio = $pctNormal > 0 ? round($base * (1 - $pctNormal / 100), 2) : (float) ($item['precio'] ?? $base);
+                    $itemPrecio = $calc['precio_contado'];
                     $descLabel = '';
                 }
 
@@ -1171,6 +1253,9 @@ class PrincipalController extends Controller
                     'message' => 'El monto mínimo para procesar pagos en línea con Stripe es de $10.00 MXN.',
                 ], 422);
             }
+
+            $tipoPago = ($tipoPagoSolicitado === 'msi' && $algunItemMsiPedido) ? 'msi' : 'contado';
+            $tipoPagoGuardar = ($tipoPago === 'msi') ? "msi_{$mesesMsi}" : 'contado';
 
             $datosPedido = [
                 'usuario_id'           => auth()->id(),
@@ -1252,7 +1337,7 @@ class PrincipalController extends Controller
                 'meses_msi'  => $tipoPago === 'msi' ? (string) $mesesMsi : '',
             ];
 
-            $habilitarMsiStripe = ($promoActiva && $tipoPago === 'msi');
+            $habilitarMsiStripe = ($tipoPago === 'msi' && $algunItemMsiPedido);
 
             $stripeParams = [
                 'line_items'             => $lineItems,
@@ -1919,7 +2004,11 @@ class PrincipalController extends Controller
         }
 
         try {
-            return Socialite::driver($provider)->redirect();
+            $driver = Socialite::driver($provider);
+            if ($provider === 'facebook') {
+                $driver->scopes(['email', 'public_profile']);
+            }
+            return $driver->redirect();
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::error("Error redirigiendo a {$provider}: " . $e->getMessage());
             return redirect()->route('login')->with('error', "No fue posible conectar con {$provider}. Intenta más tarde.");
@@ -1936,19 +2025,24 @@ class PrincipalController extends Controller
         }
 
         try {
-            $socialUser = Socialite::driver($provider)->user();
+            // Intentar primero en modo stateless para evitar problemas de cookies CSRF/SameSite al regresar de Facebook/Google
+            $socialUser = Socialite::driver($provider)->stateless()->user();
         } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error("Error en callback de {$provider}: " . $e->getMessage());
-            return redirect()->route('login')->with('error', 'Ocurrió un problema al autenticarte con ' . ucfirst($provider) . '. Por favor intenta de nuevo.');
+            try {
+                $socialUser = Socialite::driver($provider)->user();
+            } catch (\Exception $e2) {
+                \Illuminate\Support\Facades\Log::error("Error en callback de {$provider}: " . $e->getMessage() . " | Detalle fallback: " . $e2->getMessage());
+                return redirect()->route('login')->with('error', 'Ocurrió un problema al autenticarte con ' . ucfirst($provider) . '. Por favor intenta de nuevo.');
+            }
         }
 
-        if (!$socialUser || empty($socialUser->getEmail())) {
-            return redirect()->route('login')->with('error', 'No pudimos obtener el correo electrónico desde ' . ucfirst($provider) . '. Por favor ingresa manualmente.');
+        if (!$socialUser || empty($socialUser->getId())) {
+            return redirect()->route('login')->with('error', 'No fue posible obtener los datos de tu cuenta desde ' . ucfirst($provider) . '.');
         }
 
-        $email = trim(mb_strtolower($socialUser->getEmail()));
-        $nombre = $socialUser->getName() ?: ($socialUser->getNickname() ?: 'Usuario ' . ucfirst($provider));
         $socialId = $socialUser->getId();
+        $nombre = $socialUser->getName() ?: ($socialUser->getNickname() ?: 'Usuario ' . ucfirst($provider));
+        $email = $socialUser->getEmail() ? trim(mb_strtolower($socialUser->getEmail())) : "fb_{$socialId}@sectormueble.com.mx";
         $avatar = $socialUser->getAvatar();
 
         // Preservar estado del carrito y cupón antes de regenerar sesión
@@ -2311,19 +2405,16 @@ class PrincipalController extends Controller
             $digitosTel = '52' . $digitosTel; // Formato México
         }
 
-        // Calcular totales para Contado y MSI
+        // Calcular totales para Contado y MSI según la promoción mensual activa
+        $promocionActivaApi = Promocion::getActiva();
         $subtotalContado = 0;
         $subtotalMsi = 0;
         $itemsTexto = "";
         foreach ($carrito as $id => $item) {
-            $base = (float)($item['precio_original'] ?? $item['precio']);
-            $isEspecial = !empty($item['es_promo_especial']);
             $producto = Producto::find($item['producto_id'] ?? $id);
-            if ($producto) {
-                $isEspecial = $producto->isPromoEspecial();
-            }
-            $pContado = round($base * ($isEspecial ? 0.50 : 0.60), 2);
-            $pMsi = round($base * ($isEspecial ? 0.65 : 0.70), 2);
+            $calc = $this->calcularPreciosItemPromocion($item, $producto, $promocionActivaApi);
+            $pContado = $calc['precio_contado'];
+            $pMsi = $calc['precio_msi'];
 
             $subtotalContado += $pContado * $item['cantidad'];
             $subtotalMsi += $pMsi * $item['cantidad'];

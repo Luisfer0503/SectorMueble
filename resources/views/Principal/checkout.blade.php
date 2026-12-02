@@ -8,6 +8,8 @@
 
         <form id="checkout-form" action="{{ route('checkout.procesar') }}" method="POST" onsubmit="iniciarPagoStripe(event); return false;">
             @csrf
+            <input type="hidden" name="tipo_pago" id="tipo_pago" value="{{ $tipoPagoInicial ?? 'contado' }}">
+            <input type="hidden" name="meses_msi" id="meses_msi" value="{{ $mesesMsiInicial ?? 12 }}">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-12">
                 
                 <!-- Formulario de Envío y Pago (Izquierda - Col 7) -->
@@ -15,29 +17,29 @@
 
                     <!-- Banner de Compra como Invitado y Opciones de Inicio de Sesión / Autocompletado -->
                     @guest
-                    <div class="bg-gradient-to-r from-amber-50 to-orange-50/50 border border-amber-200/80 rounded-2xl p-4 sm:p-5 shadow-xs">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-amber-200/60">
-                            <div class="flex items-center space-x-2.5">
-                                <span class="p-1.5 bg-[#88674B] text-white rounded-xl shadow-xs">
+                    <div class="bg-white border border-zinc-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-zinc-100">
+                            <div class="flex items-center space-x-3">
+                                <span class="p-2 bg-[#1E2440] text-white rounded-xl shadow-xs shrink-0">
                                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
                                     </svg>
                                 </span>
                                 <div>
-                                    <h3 class="text-xs sm:text-sm font-bold text-zinc-900">Comprando como Invitado</h3>
-                                    <p class="text-[11px] text-zinc-600">Puedes finalizar tu pedido rápido sin crear contraseña, o iniciar sesión para autocompletar tus datos.</p>
+                                    <h3 class="text-xs sm:text-sm font-bold text-zinc-950">Comprando como Invitado</h3>
+                                    <p class="text-[11px] text-zinc-500">Puedes finalizar tu pedido rápido sin crear contraseña, o iniciar sesión para autocompletar tus datos.</p>
                                 </div>
                             </div>
-                            <a href="{{ route('login') }}" class="text-xs font-bold text-[#88674B] hover:text-[#6e5138] underline shrink-0">
+                            <a href="{{ route('login') }}" class="text-xs font-bold text-[#1E2440] hover:text-[#88674B] underline underline-offset-4 shrink-0 transition-colors">
                                 ¿Ya tienes cuenta? Inicia sesión
                             </a>
                         </div>
 
                         <!-- Botones de Acceso Rápido con Google y Facebook -->
-                        <div class="mt-3.5 pt-1">
-                            <p class="text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-2">Autocompletar o iniciar sesión con tus redes:</p>
+                        <div class="mt-3.5">
+                            <p class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-2.5">Autocompletar o iniciar sesión con tus redes:</p>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                <a href="{{ route('social.redirect', 'google') }}?origen=checkout" class="flex items-center justify-center space-x-2 bg-white hover:bg-zinc-50 border border-zinc-300 text-zinc-800 text-xs font-bold py-2.5 px-3 rounded-xl shadow-2xs transition-all hover:border-zinc-400">
+                                <a href="{{ route('social.redirect', 'google') }}?origen=checkout" class="flex items-center justify-center space-x-2 bg-white hover:bg-zinc-50 border border-zinc-200 hover:border-zinc-300 text-zinc-800 text-xs font-semibold py-2.5 px-3 rounded-xl shadow-2xs transition-all active:scale-[0.99]">
                                     <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                                         <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
                                         <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
@@ -46,7 +48,7 @@
                                     </svg>
                                     <span>Continuar con Google</span>
                                 </a>
-                                <a href="{{ route('social.redirect', 'facebook') }}?origen=checkout" class="flex items-center justify-center space-x-2 bg-[#1877F2] hover:bg-[#166fe5] text-white text-xs font-bold py-2.5 px-3 rounded-xl shadow-2xs transition-all">
+                                <a href="{{ route('social.redirect', 'facebook') }}?origen=checkout" class="flex items-center justify-center space-x-2 bg-[#1877F2] hover:bg-[#166fe5] text-white text-xs font-semibold py-2.5 px-3 rounded-xl shadow-2xs transition-all active:scale-[0.99]">
                                     <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24">
                                         <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
                                     </svg>
@@ -58,12 +60,12 @@
                     @endguest
 
                     @auth
-                    <div class="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-3.5 sm:p-4 flex items-center justify-between text-xs shadow-2xs">
-                        <div class="flex items-center space-x-2.5 min-w-0">
+                    <div class="bg-white border border-zinc-200 rounded-2xl p-4 flex items-center justify-between text-xs shadow-sm">
+                        <div class="flex items-center space-x-3 min-w-0">
                             <span class="w-2.5 h-2.5 bg-emerald-500 rounded-full shrink-0"></span>
-                            <span class="text-zinc-700 truncate">Comprando como <strong class="text-zinc-900 font-bold">{{ auth()->user()->name }}</strong> ({{ auth()->user()->email }})</span>
+                            <span class="text-zinc-600 truncate">Comprando como <strong class="text-zinc-950 font-bold">{{ auth()->user()->name }}</strong> ({{ auth()->user()->email }})</span>
                         </div>
-                        <a href="{{ route('logout') }}" class="text-rose-600 hover:text-rose-800 font-semibold underline shrink-0 ml-2">
+                        <a href="{{ route('logout') }}" class="text-zinc-500 hover:text-rose-600 font-semibold underline underline-offset-2 shrink-0 ml-2 transition-colors">
                             Cambiar de cuenta
                         </a>
                     </div>
@@ -217,133 +219,7 @@
                         </div>
                     </div>
 
-                    <!-- Paso 3: Modalidad y Método de Pago Seguro (Stripe) -->
-                    <div class="bg-white border border-zinc-200 rounded-2xl p-4 sm:p-6 shadow-sm">
-                        <input type="hidden" name="tipo_pago" id="tipo_pago" value="{{ $tipoPagoInicial ?? 'contado' }}">
-                        <input type="hidden" name="meses_msi" id="meses_msi" value="{{ $mesesMsiInicial ?? 12 }}">
 
-                        @if($promoActiva ?? \App\Models\Producto::isCampanaPromocionalActiva())
-                        <div class="flex items-center space-x-3 mb-4 sm:mb-6">
-                            <span class="bg-[#1E2440] text-white font-bold h-6 w-6 rounded-full flex items-center justify-center text-xs shadow-xs">3</span>
-                            <h2 class="text-sm sm:text-base font-bold text-zinc-950 uppercase tracking-wider">Elige tu Modalidad de Pago</h2>
-                        </div>
-
-                        {{-- Selector de Modalidad: Contado vs MSI --}}
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
-                            {{-- Tarjeta Opción Contado --}}
-                            <div id="card-opt-contado" onclick="seleccionarModalidadPago('contado')" class="relative border-2 border-emerald-600 bg-emerald-50/60 rounded-2xl p-4 cursor-pointer transition-all shadow-sm">
-                                <div class="flex items-center justify-between">
-                                    <div class="flex items-center space-x-2.5">
-                                        <input type="radio" name="radio_tipo_pago" id="radio_contado" value="contado" checked class="h-4 w-4 text-emerald-600 focus:ring-emerald-500">
-                                        <span class="text-xs font-black uppercase text-emerald-950">Pago de Contado</span>
-                                    </div>
-                                    <span class="bg-rose-600 text-white text-[9.5px] font-black px-2 py-0.5 rounded shadow-xs uppercase">
-                                        Hasta 50% OFF
-                                    </span>
-                                </div>
-                                <div class="mt-2 pl-6">
-                                    <span class="text-xl font-black text-emerald-900 font-sans block">$ {{ number_format($total, 2, '.', ',') }} <span class="text-xs font-semibold">MXN</span></span>
-                                    <p class="text-[11px] text-zinc-600 mt-0.5">1 sola exhibición con tarjeta en Stripe.</p>
-                                </div>
-                            </div>
-
-                            {{-- Tarjeta Opción Meses Sin Intereses --}}
-                            <div id="card-opt-msi" onclick="seleccionarModalidadPago('msi')" class="relative border-2 border-zinc-200 bg-zinc-50/70 hover:border-emerald-400 rounded-2xl p-4 cursor-pointer transition-all">
-                                <div class="flex items-center justify-between">
-                                    <div class="flex items-center space-x-2.5">
-                                        <input type="radio" name="radio_tipo_pago" id="radio_msi" value="msi" class="h-4 w-4 text-emerald-600 focus:ring-emerald-500">
-                                        <span class="text-xs font-black uppercase text-zinc-900">Meses Sin Intereses</span>
-                                    </div>
-                                    <span class="bg-[#1E2440] text-white border border-white/20 text-[9.5px] font-black px-2 py-0.5 rounded shadow-xs uppercase tracking-wider">
-                                        Hasta 35% + MSI
-                                    </span>
-                                </div>
-                                <div class="mt-2 pl-6">
-                                    <span class="text-xl font-black text-emerald-900 font-sans block">$ {{ number_format($totalMsi, 2, '.', ',') }} <span class="text-xs font-semibold">MXN</span></span>
-                                    <p class="text-[11px] text-zinc-600 mt-0.5">3, 6, 9 o 12 MSI con tarjetas participantes.</p>
-                                </div>
-                            </div>
-                        </div>
-
-                        {{-- Desglose de Mensualidades Seleccionables (visible al elegir MSI) --}}
-                        <div id="box-desglose-msi" class="hidden mb-5 bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 text-xs">
-                            <div class="flex items-center justify-between mb-2.5">
-                                <span class="font-extrabold text-emerald-950 block">Selecciona a cuántos meses deseas pagar en Stripe:</span>
-                                <span class="text-[9.5px] text-zinc-500 font-bold uppercase tracking-wider">Toca tu plazo</span>
-                            </div>
-                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center font-sans font-bold">
-                                <!-- 3 Meses -->
-                                <button type="button" id="btn-msi-checkout-3" onclick="seleccionarMesesMsiCheckout(3)"
-                                     class="cursor-pointer rounded-xl p-2.5 transition-all text-center flex flex-col justify-between {{ ($mesesMsiInicial ?? 12) == 3 ? 'border-2 border-emerald-600 bg-emerald-100/95 shadow-sm ring-2 ring-emerald-500/20' : 'bg-white border border-emerald-200/80 hover:border-emerald-400 hover:bg-emerald-50/50' }}">
-                                    <span class="block text-[9px] uppercase font-bold text-center {{ ($mesesMsiInicial ?? 12) == 3 ? 'text-emerald-950 font-black' : 'text-zinc-500' }}">3 Meses</span>
-                                    <span class="text-xs font-black block font-sans text-center mt-1 {{ ($mesesMsiInicial ?? 12) == 3 ? 'text-emerald-950' : 'text-zinc-900' }}">$ {{ number_format($cuotaMsi3, 2, '.', ',') }}</span>
-                                    <span class="text-[8.5px] text-zinc-500 block text-center">/ mes</span>
-                                </button>
-                                <!-- 6 Meses -->
-                                <button type="button" id="btn-msi-checkout-6" onclick="seleccionarMesesMsiCheckout(6)"
-                                     class="cursor-pointer rounded-xl p-2.5 transition-all text-center flex flex-col justify-between {{ ($mesesMsiInicial ?? 12) == 6 ? 'border-2 border-emerald-600 bg-emerald-100/95 shadow-sm ring-2 ring-emerald-500/20' : 'bg-white border border-emerald-200/80 hover:border-emerald-400 hover:bg-emerald-50/50' }}">
-                                    <span class="block text-[9px] uppercase font-bold text-center {{ ($mesesMsiInicial ?? 12) == 6 ? 'text-emerald-950 font-black' : 'text-zinc-500' }}">6 Meses</span>
-                                    <span class="text-xs font-black block font-sans text-center mt-1 {{ ($mesesMsiInicial ?? 12) == 6 ? 'text-emerald-950' : 'text-zinc-900' }}">$ {{ number_format($cuotaMsi6, 2, '.', ',') }}</span>
-                                    <span class="text-[8.5px] text-zinc-500 block text-center">/ mes</span>
-                                </button>
-                                <!-- 9 Meses -->
-                                <button type="button" id="btn-msi-checkout-9" onclick="seleccionarMesesMsiCheckout(9)"
-                                     class="cursor-pointer rounded-xl p-2.5 transition-all text-center flex flex-col justify-between {{ ($mesesMsiInicial ?? 12) == 9 ? 'border-2 border-emerald-600 bg-emerald-100/95 shadow-sm ring-2 ring-emerald-500/20' : 'bg-white border border-emerald-200/80 hover:border-emerald-400 hover:bg-emerald-50/50' }}">
-                                    <span class="block text-[9px] uppercase font-bold text-center {{ ($mesesMsiInicial ?? 12) == 9 ? 'text-emerald-950 font-black' : 'text-zinc-500' }}">9 Meses</span>
-                                    <span class="text-xs font-black block font-sans text-center mt-1 {{ ($mesesMsiInicial ?? 12) == 9 ? 'text-emerald-950' : 'text-zinc-900' }}">$ {{ number_format($cuotaMsi9, 2, '.', ',') }}</span>
-                                    <span class="text-[8.5px] text-zinc-500 block text-center">/ mes</span>
-                                </button>
-                                <!-- 12 Meses -->
-                                <button type="button" id="btn-msi-checkout-12" onclick="seleccionarMesesMsiCheckout(12)"
-                                     class="cursor-pointer rounded-xl p-2.5 transition-all text-center flex flex-col justify-between {{ ($mesesMsiInicial ?? 12) == 12 ? 'border-2 border-emerald-600 bg-emerald-100/95 shadow-sm ring-2 ring-emerald-500/20' : 'bg-white border border-emerald-200/80 hover:border-emerald-400 hover:bg-emerald-50/50' }}">
-                                    <span class="block text-[9px] uppercase font-bold text-center {{ ($mesesMsiInicial ?? 12) == 12 ? 'text-emerald-950 font-black' : 'text-zinc-500' }}">12 Meses</span>
-                                    <span class="text-xs font-black block font-sans text-center mt-1 {{ ($mesesMsiInicial ?? 12) == 12 ? 'text-emerald-950' : 'text-zinc-900' }}">$ {{ number_format($cuotaMsi12, 2, '.', ',') }}</span>
-                                    <span class="text-[8.5px] text-zinc-500 block text-center">/ mes</span>
-                                </button>
-                            </div>
-
-                            <!-- Resumen Exacto del Plan -->
-                            <div class="mt-3 p-3 bg-white rounded-xl border border-emerald-300 shadow-2xs">
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="font-extrabold text-emerald-950 flex items-center gap-1.5">
-                                        <span class="text-emerald-700 font-black">✓</span> Plan de pago elegido:
-                                    </span>
-                                    <strong id="checkout-msi-plan-summary" class="text-emerald-900 font-black font-sans text-sm">
-                                        {{ $mesesMsiInicial ?? 12 }} mensualidades fijas de $ {{ number_format($mesesMsiInicial == 3 ? $cuotaMsi3 : ($mesesMsiInicial == 6 ? $cuotaMsi6 : ($mesesMsiInicial == 9 ? $cuotaMsi9 : $cuotaMsi12)), 2, '.', ',') }}
-                                    </strong>
-                                </div>
-                                <div class="flex items-center justify-between mt-1 pt-1.5 border-t border-emerald-100 text-[11px] text-zinc-600">
-                                    <span>Total exacto de la orden a meses:</span>
-                                    <strong class="text-zinc-950 font-black font-sans">$ {{ number_format($totalMsi, 2, '.', ',') }} MXN</strong>
-                                </div>
-                            </div>
-                            <p class="text-[10px] text-zinc-500 italic mt-2 leading-tight">* Stripe te permitirá confirmar tu plazo seleccionado de <strong id="checkout-msi-meses-hint" class="text-emerald-900">{{ $mesesMsiInicial ?? 12 }}</strong> meses directamente en el formulario seguro tras ingresar los datos de tu tarjeta de crédito participante.</p>
-                        </div>
-                        @endif
-
-                        {{-- Pasarela Stripe Info --}}
-                        <div class="bg-[#1E2440]/10 backdrop-blur-xs p-4 sm:p-5 rounded-2xl border border-[#1E2440]/20 shadow-xs">
-                            <div class="flex items-center justify-between">
-                                <div class="flex items-center space-x-3">
-                                    <div class="p-2.5 bg-[#1E2440] text-white rounded-xl shadow-xs">
-                                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
-                                        </svg>
-                                    </div>
-                                    <div>
-                                        <h3 class="text-sm font-extrabold text-[#1E2440]">Tarjeta de Crédito / Débito (Stripe)</h3>
-                                        <p class="text-xs text-zinc-600 mt-0.5">Procesamiento seguro directo en Stripe (Cifrado 256 bits)</p>
-                                    </div>
-                                </div>
-                                <div class="flex items-center space-x-1.5 opacity-90">
-                                    <span class="text-[10px] font-bold bg-white text-[#1E2440] px-2 py-1 rounded shadow-2xs border border-[#1E2440]/15">VISA</span>
-                                    <span class="text-[10px] font-bold bg-white text-[#1E2440] px-2 py-1 rounded shadow-2xs border border-[#1E2440]/15">MC</span>
-                                    <span class="text-[10px] font-bold bg-white text-[#1E2440] px-2 py-1 rounded shadow-2xs border border-[#1E2440]/15">AMEX</span>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
                 </div>
 
                 <!-- Resumen de Compra (Derecha - Col 5) -->
@@ -356,9 +232,12 @@
                             @foreach($carrito as $id => $item)
                                 @php
                                     $baseItemOrig = (float) ($item['precio_base_original'] ?? $item['precio_original'] ?? $item['precio']);
-                                    $esEspItem = !empty($item['es_promo_especial']);
-                                    $pContadoUnit = (float) ($item['precio_contado'] ?? ($promoActiva ? round($baseItemOrig * ($esEspItem ? 0.50 : 0.60), 2) : $item['precio']));
-                                    $pMsiUnit = (float) ($item['precio_msi'] ?? ($promoActiva ? round($baseItemOrig * ($esEspItem ? 0.65 : 0.70), 2) : $pContadoUnit));
+                                    $itemTienePromoChk = !empty($item['tiene_promo_mensual']);
+                                    $itemTieneMsiChk = !empty($item['tiene_msi']);
+                                    $pctContadoChk = (int) ($item['pct_contado'] ?? 0);
+                                    $pctMsiChk = (int) ($item['pct_msi'] ?? 0);
+                                    $pContadoUnit = (float) ($item['precio_contado'] ?? $item['precio']);
+                                    $pMsiUnit = (float) ($item['precio_msi'] ?? $pContadoUnit);
                                     $totalItemContado = $pContadoUnit * $item['cantidad'];
                                     $totalItemMsi = $pMsiUnit * $item['cantidad'];
                                     $mesesSelInit = $mesesMsiInicial ?? 12;
@@ -372,13 +251,17 @@
                                             <h3 class="text-xs font-bold text-zinc-900 line-clamp-1">{{ $item['nombre'] }}</h3>
                                             <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
                                                 <span class="text-[11px] text-zinc-500">Cant: {{ $item['cantidad'] }}</span>
-                                                @if($promoActiva ?? true)
-                                                    <span class="checkout-item-badge-contado text-[9px] font-extrabold bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded uppercase {{ ($tipoPagoInicial ?? 'contado') === 'msi' ? 'hidden' : '' }}">
-                                                        -{{ $esEspItem ? '50' : '40' }}% Contado
-                                                    </span>
-                                                    <span class="checkout-item-badge-msi text-[9px] font-extrabold bg-[#1E2440] text-white border border-white/20 px-1.5 py-0.5 rounded shadow-2xs uppercase tracking-wider {{ ($tipoPagoInicial ?? 'contado') === 'msi' ? '' : 'hidden' }}">
-                                                        -{{ $esEspItem ? '35' : '30' }}% MSI
-                                                    </span>
+                                                @if($itemTienePromoChk)
+                                                    @if($pctContadoChk > 0)
+                                                        <span class="checkout-item-badge-contado text-[9px] font-extrabold bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded uppercase {{ ($tipoPagoInicial ?? 'contado') === 'msi' ? 'hidden' : '' }}">
+                                                            -{{ $pctContadoChk }}% Contado
+                                                        </span>
+                                                    @endif
+                                                    @if($itemTieneMsiChk)
+                                                        <span class="checkout-item-badge-msi text-[9px] font-extrabold bg-[#1E2440] text-white border border-white/20 px-1.5 py-0.5 rounded shadow-2xs uppercase tracking-wider {{ ($tipoPagoInicial ?? 'contado') === 'msi' ? '' : 'hidden' }}">
+                                                            {{ $pctMsiChk > 0 ? "-{$pctMsiChk}% MSI" : 'MSI' }}
+                                                        </span>
+                                                    @endif
                                                 @endif
                                             </div>
                                         </div>
@@ -387,16 +270,18 @@
                                         <!-- Precio del mueble en modo Contado -->
                                         <div class="checkout-item-price-contado {{ ($tipoPagoInicial ?? 'contado') === 'msi' ? 'hidden' : '' }}">
                                             <span class="text-xs font-bold text-zinc-900 font-sans block">$ {{ number_format($totalItemContado, 2, '.', ',') }}</span>
-                                            @if(($promoActiva ?? true) && $baseItemOrig > $pContadoUnit)
+                                            @if($baseItemOrig > $pContadoUnit)
                                                 <span class="text-[10px] text-zinc-400 line-through font-sans block">$ {{ number_format($baseItemOrig * $item['cantidad'], 2, '.', ',') }}</span>
                                             @endif
                                         </div>
                                         <!-- Precio del mueble en modo MSI -->
                                         <div class="checkout-item-price-msi {{ ($tipoPagoInicial ?? 'contado') === 'msi' ? '' : 'hidden' }}" data-item-total-msi="{{ $totalItemMsi }}">
                                             <span class="text-xs font-bold text-zinc-900 font-sans block">$ {{ number_format($totalItemMsi, 2, '.', ',') }}</span>
-                                            <span class="checkout-item-msi-cuota text-[10px] font-bold text-[#1E2440] font-sans block">
-                                                {{ $mesesSelInit }} MSI de $ {{ number_format($totalItemMsi / $mesesSelInit, 2, '.', ',') }}/m
-                                            </span>
+                                            @if($itemTieneMsiChk)
+                                                <span class="checkout-item-msi-cuota text-[10px] font-bold text-[#1E2440] font-sans block">
+                                                    {{ $mesesSelInit }} MSI de $ {{ number_format($totalItemMsi / $mesesSelInit, 2, '.', ',') }}/m
+                                                </span>
+                                            @endif
                                         </div>
                                     </div>
                                 </div>
@@ -457,8 +342,28 @@
                             <svg id="btn-stripe-icon" class="w-4 h-4 text-white shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
                             </svg>
-                            <span id="btn-stripe-texto" class="font-bold">Pagar $ {{ number_format($total, 2, '.', ',') }} MXN</span>
+                            <span id="btn-stripe-texto" class="font-bold">
+                                @if(($tipoPagoInicial ?? 'contado') === 'msi' && ($msiHabilitado ?? false))
+                                    Pagar en {{ $mesesMsiInicial ?? 12 }} Meses Sin Intereses
+                                @else
+                                    Pagar $ {{ number_format($total, 2, '.', ',') }} MXN{{ ($msiHabilitado ?? false) ? ' de Contado' : '' }}
+                                @endif
+                            </span>
                         </button>
+
+                        <div class="mt-3.5 pt-3 border-t border-zinc-100 flex flex-col items-center justify-center gap-1.5 text-zinc-500 text-[11px]">
+                            <div class="flex items-center space-x-1.5 text-zinc-600 font-medium">
+                                <svg class="w-3.5 h-3.5 text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                                </svg>
+                                <span>Pago seguro procesado directamente por <strong class="text-zinc-800 font-bold">Stripe</strong></span>
+                            </div>
+                            <div class="flex items-center space-x-1.5 opacity-75">
+                                <span class="text-[9px] font-bold bg-zinc-100 text-zinc-600 px-1.5 py-0.5 rounded border border-zinc-200">VISA</span>
+                                <span class="text-[9px] font-bold bg-zinc-100 text-zinc-600 px-1.5 py-0.5 rounded border border-zinc-200">MASTERCARD</span>
+                                <span class="text-[9px] font-bold bg-zinc-100 text-zinc-600 px-1.5 py-0.5 rounded border border-zinc-200">AMEX</span>
+                            </div>
+                        </div>
 
 
                         <!-- Alerta Informativa / Bloqueo por CP -->
@@ -526,7 +431,7 @@
         const cuotaMsi9Formatted = "{{ number_format($cuotaMsi9, 2, '.', ',') }}";
         const cuotaMsi12Formatted = "{{ number_format($cuotaMsi12, 2, '.', ',') }}";
 
-        const promoActiva = {{ ($promoActiva ?? \App\Models\Producto::isCampanaPromocionalActiva()) ? 'true' : 'false' }};
+        const promoActiva = {{ ($msiHabilitado ?? false) ? 'true' : 'false' }};
         let tipoPagoActual = '{{ $tipoPagoInicial ?? "contado" }}';
         let mesesMsiActual = {{ $mesesMsiInicial ?? 12 }};
         let cpValidadoEnBD = false;

@@ -24,10 +24,13 @@
         <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
             @foreach($productos as $producto)
                 @php
-                    $promoActiva = \App\Models\Producto::isCampanaPromocionalActiva();
-                    $tieneDescuento = $promoActiva || $producto->tieneDescuento();
-                    $precioVenta = $promoActiva ? $producto->precio_contado : ($producto->tieneDescuento() ? $producto->precio_descuento : $producto->precio);
-                    $pctDescuento = $promoActiva ? $producto->porcentaje_descuento_contado : $producto->porcentaje_descuento;
+                    $promoObjGrid = \App\Models\Promocion::getActiva();
+                    $prodTienePromo = $producto->tienePromoMensualActiva();
+                    $prodTieneMsi = $producto->tieneMsiActivo();
+                    $maxMsiGrid = $promoObjGrid?->max_meses_msi ?? 12;
+                    $tieneDescuento = ($prodTienePromo && $producto->porcentaje_descuento_contado > 0) || (!$prodTienePromo && $producto->tieneDescuento());
+                    $precioVenta = $prodTienePromo ? $producto->precio_contado : ($producto->tieneDescuento() ? $producto->precio_descuento : $producto->precio);
+                    $pctDescuento = $prodTienePromo ? $producto->porcentaje_descuento_contado : $producto->porcentaje_descuento;
                     $esUltimaPiezaProd = (bool)($producto->isUltimaPieza() || $producto->ultima_pieza);
                     $detallesActivos = $producto->detalles ? $producto->detalles->where('activo', true) : collect();
                     $primerDetalleActivo = $detallesActivos->first();
@@ -106,9 +109,9 @@
                                             </span>
                                         @endif
                                     </div>
-                                    @if($promoActiva)
+                                    @if($prodTieneMsi)
                                         <p class="text-[10px] sm:text-[11px] text-zinc-500 mt-0.5 font-sans">
-                                            o 12 MSI de <strong class="font-semibold text-zinc-700">$ {{ number_format($producto->getMensualidadMsi(12), 2, '.', ',') }}</strong>
+                                            o {{ $maxMsiGrid }} MSI de <strong class="font-semibold text-zinc-700">$ {{ number_format($producto->getMensualidadMsi($maxMsiGrid), 2, '.', ',') }}</strong>
                                         </p>
                                     @endif
                                 @else
@@ -117,6 +120,11 @@
                                             $ {{ number_format($producto->precio, 2, '.', ',') }}
                                         </span>
                                     </div>
+                                    @if($prodTieneMsi)
+                                        <p class="text-[10px] sm:text-[11px] text-zinc-500 mt-0.5 font-sans">
+                                            o {{ $maxMsiGrid }} MSI de <strong class="font-semibold text-zinc-700">$ {{ number_format($producto->getMensualidadMsi($maxMsiGrid), 2, '.', ',') }}</strong>
+                                        </p>
+                                    @endif
                                 @endif
                             </div>
 

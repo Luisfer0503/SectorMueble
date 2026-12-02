@@ -243,10 +243,17 @@
                         </label>
                     </div>
 
+                    @php
+                        $promoActivaCrear = \App\Models\Promocion::getActiva();
+                    @endphp
                     <div class="flex items-center bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl">
                         <input type="checkbox" name="promo_especial" id="promo_especial" value="1" {{ old('promo_especial') ? 'checked' : '' }} class="h-4 w-4 text-amber-800 border-zinc-300 rounded focus:ring-amber-700">
                         <label for="promo_especial" class="ml-2 text-xs text-amber-950 font-extrabold cursor-pointer flex items-center gap-1">
-                            <span>⭐</span> Promo Especial (50% Contado / 35% MSI)
+                            @if($promoActivaCrear)
+                                <span>⭐</span> Incluir en "{{ $promoActivaCrear->nombre }}" ({{ $promoActivaCrear->porcentaje_contado }}% Contado{{ $promoActivaCrear->tieneMsi() ? ' / ' . $promoActivaCrear->porcentaje_msi . '% MSI' : '' }})
+                            @else
+                                <span>⭐</span> Marcar para Promoción Especial
+                            @endif
                         </label>
                     </div>
                 </div>

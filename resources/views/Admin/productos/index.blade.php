@@ -14,6 +14,9 @@
                 </svg>
                 <span>📡 Feed XML Marketing</span>
             </button>
+            <a href="{{ route('admin.promociones') }}" class="bg-zinc-900 hover:bg-black text-amber-300 text-xs font-bold uppercase tracking-wider px-5 py-3 rounded shadow transition-colors flex items-center space-x-2">
+                <span>🏷️ Promociones del Mes</span>
+            </a>
             <button type="button" onclick="abrirModalUltimasPiezas()" class="bg-amber-900 hover:bg-amber-850 text-white text-xs font-bold uppercase tracking-wider px-5 py-3 rounded shadow transition-colors flex items-center space-x-2 cursor-pointer shadow-sm">
                 <span>Seleccionar Últimas Piezas</span>
             </button>
@@ -79,13 +82,25 @@
                 <span>Últimas Piezas</span>
                 <span class="bg-white/90 text-amber-900 text-[10px] px-1.5 py-0.2 rounded-full font-extrabold">{{ $totalUltimasPiezas ?? 0 }}</span>
             </a>
-            <a href="{{ route('admin.productos', ['promo' => 'especial']) }}" class="px-3 py-1 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 {{ request('promo') === 'especial' ? 'bg-amber-800 text-white ring-2 ring-amber-900/30' : 'bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100' }}">
-                <span>⭐ Seleccionados (50% Contado / 35% MSI)</span>
-                <span class="bg-white/90 text-amber-900 text-[10px] px-1.5 py-0.2 rounded-full font-extrabold">{{ \App\Models\Producto::where('promo_especial', true)->count() }}</span>
-            </a>
-            <a href="{{ route('admin.productos', ['promo' => 'regular']) }}" class="px-3 py-1 rounded-full text-xs font-bold transition-all {{ request('promo') === 'regular' ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200' }}">
-                Promo General (40% Contado / 30% MSI) ({{ \App\Models\Producto::where('promo_especial', false)->count() }})
-            </a>
+            @if($promocionActiva)
+                <a href="{{ route('admin.productos', ['promo' => 'especial']) }}" class="px-3 py-1 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 {{ request('promo') === 'especial' ? 'bg-amber-800 text-white ring-2 ring-amber-900/30' : 'bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100' }}">
+                    <span>⭐ En "{{ $promocionActiva->nombre }}" ({{ $promocionActiva->porcentaje_contado }}% Contado{{ $promocionActiva->tieneMsi() ? ' / ' . $promocionActiva->porcentaje_msi . '% MSI' : '' }})</span>
+                    <span class="bg-white/90 text-amber-900 text-[10px] px-1.5 py-0.2 rounded-full font-extrabold">{{ $totalPromoEspecial ?? 0 }}</span>
+                </a>
+                @if($promocionActiva->aplica_a_todos)
+                    <a href="{{ route('admin.productos', ['promo' => 'regular']) }}" class="px-3 py-1 rounded-full text-xs font-bold transition-all {{ request('promo') === 'regular' ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200' }}">
+                        Promo General ({{ $promocionActiva->porcentaje_contado_general }}% Contado{{ $promocionActiva->tieneMsi() ? ' / ' . $promocionActiva->porcentaje_msi_general . '% MSI' : '' }}) ({{ max(0, \App\Models\Producto::count() - ($totalPromoEspecial ?? 0)) }})
+                    </a>
+                @else
+                    <a href="{{ route('admin.productos', ['promo' => 'regular']) }}" class="px-3 py-1 rounded-full text-xs font-bold transition-all {{ request('promo') === 'regular' ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200' }}">
+                        Sin Promoción del Mes ({{ max(0, \App\Models\Producto::count() - ($totalPromoEspecial ?? 0)) }})
+                    </a>
+                @endif
+            @else
+                <a href="{{ route('admin.promociones') }}" class="px-3 py-1 rounded-full text-xs font-bold transition-all bg-zinc-100 text-zinc-600 border border-zinc-200 hover:bg-amber-50 hover:text-amber-900">
+                    🏷️ Sin Promoción Mensual Activa (Configurar)
+                </a>
+            @endif
             <a href="{{ route('admin.productos', ['filtro' => 'activos']) }}" class="px-3 py-1 rounded-full text-xs font-bold transition-all {{ request('filtro') === 'activos' ? 'bg-emerald-800 text-white' : 'bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100' }}">
                 Públicos / Activos ({{ \App\Models\Producto::where('activo', true)->count() }})
             </a>
@@ -179,27 +194,56 @@
                                                 <span>🚫 {{ $producto->agotado ? 'Agotado' : 'Disponible' }}</span>
                                             </button>
                                         </form>
-                                        <form action="{{ route('admin.productos.toggle_promo_especial', $producto->id) }}" method="POST" class="inline-block">
-                                            @csrf
-                                            <button type="submit" class="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold transition-all cursor-pointer {{ $producto->promo_especial ? 'bg-amber-100 text-amber-950 border border-amber-400 hover:bg-amber-200 shadow-2xs' : 'bg-zinc-100 text-zinc-500 border border-zinc-200 hover:bg-zinc-200' }}" title="Clic para cambiar entre Promo Especial (50%/35% MSI) y Promo General (40%/30% MSI)">
-                                                <span>{{ $producto->promo_especial ? '⭐ Promo Especial (50% / 35% MSI)' : '🏷️ Promo General (40% / 30% MSI)' }}</span>
-                                            </button>
-                                        </form>
+                                        @if($promocionActiva)
+                                            @php
+                                                $enPromoSel = $producto->isPromoEspecial();
+                                            @endphp
+                                            <form action="{{ route('admin.productos.toggle_promo_especial', $producto->id) }}" method="POST" class="inline-block">
+                                                @csrf
+                                                <button type="submit" class="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold transition-all cursor-pointer {{ $enPromoSel ? 'bg-amber-100 text-amber-950 border border-amber-400 hover:bg-amber-200 shadow-2xs' : 'bg-zinc-100 text-zinc-500 border border-zinc-200 hover:bg-zinc-200' }}" title="Clic para incluir o quitar de la promoción activa '{{ $promocionActiva->nombre }}'">
+                                                    @if($enPromoSel)
+                                                        <span>⭐ {{ $promocionActiva->nombre }} ({{ $promocionActiva->porcentaje_contado }}%{{ $promocionActiva->tieneMsi() ? ' / ' . $promocionActiva->porcentaje_msi . '% MSI' : '' }})</span>
+                                                    @elseif($promocionActiva->aplica_a_todos)
+                                                        <span>🏷️ Promo General ({{ $promocionActiva->porcentaje_contado_general }}%{{ $promocionActiva->tieneMsi() ? ' / ' . $promocionActiva->porcentaje_msi_general . '% MSI' : '' }})</span>
+                                                    @else
+                                                        <span>+ Agregar a Promo del Mes</span>
+                                                    @endif
+                                                </button>
+                                            </form>
+                                        @endif
                                     </div>
                                 </td>
 
                                 <!-- Precio -->
                                 <td class="p-4">
                                     <div class="flex flex-col space-y-0.5">
-                                        <span class="text-[11px] font-semibold text-zinc-400 line-through font-sans">Base: $ {{ number_format($producto->precio, 2, '.', ',') }}</span>
-                                        <div class="flex items-center gap-1.5">
-                                            <span class="font-extrabold text-emerald-800 font-sans text-xs">$ {{ number_format($producto->precio_contado, 2, '.', ',') }}</span>
-                                            <span class="text-[9px] font-black text-white bg-rose-600 rounded px-1 py-0.2">-{{ $producto->porcentaje_descuento_contado }}% Contado</span>
-                                        </div>
-                                        <div class="flex items-center gap-1.5">
-                                            <span class="font-bold text-amber-900 font-sans text-[11px]">12 MSI: $ {{ number_format($producto->getMensualidadMsi(12), 2, '.', ',') }}/m</span>
-                                            <span class="text-[9px] font-bold text-zinc-700 bg-amber-100 rounded px-1 py-0.2">-{{ $producto->porcentaje_descuento_msi }}% MSI</span>
-                                        </div>
+                                        @if($producto->tienePromoMensualActiva())
+                                            <span class="text-[11px] font-semibold text-zinc-400 line-through font-sans">Base: $ {{ number_format($producto->precio, 2, '.', ',') }}</span>
+                                            <div class="flex items-center gap-1.5">
+                                                <span class="font-extrabold text-emerald-800 font-sans text-xs">$ {{ number_format($producto->precio_contado, 2, '.', ',') }}</span>
+                                                @if($producto->porcentaje_descuento_contado > 0)
+                                                    <span class="text-[9px] font-black text-white bg-rose-600 rounded px-1 py-0.2">-{{ $producto->porcentaje_descuento_contado }}% Contado</span>
+                                                @endif
+                                            </div>
+                                            @if($producto->tieneMsiActivo())
+                                                @php $maxPlazoAdmin = $promocionActiva?->max_meses_msi ?? 12; @endphp
+                                                <div class="flex items-center gap-1.5">
+                                                    <span class="font-bold text-amber-900 font-sans text-[11px]">{{ $maxPlazoAdmin }} MSI: $ {{ number_format($producto->getMensualidadMsi($maxPlazoAdmin), 2, '.', ',') }}/m</span>
+                                                    @if($producto->porcentaje_descuento_msi > 0)
+                                                        <span class="text-[9px] font-bold text-zinc-700 bg-amber-100 rounded px-1 py-0.2">-{{ $producto->porcentaje_descuento_msi }}% MSI</span>
+                                                    @endif
+                                                </div>
+                                            @endif
+                                        @elseif($producto->tieneDescuento())
+                                            <span class="text-[11px] font-semibold text-zinc-400 line-through font-sans">Base: $ {{ number_format($producto->precio, 2, '.', ',') }}</span>
+                                            <div class="flex items-center gap-1.5">
+                                                <span class="font-extrabold text-emerald-800 font-sans text-xs">$ {{ number_format($producto->precio_descuento, 2, '.', ',') }}</span>
+                                                <span class="text-[9px] font-black text-white bg-rose-600 rounded px-1 py-0.2">-{{ $producto->porcentaje_descuento }}%</span>
+                                            </div>
+                                        @else
+                                            <span class="font-extrabold text-zinc-900 font-sans text-xs">$ {{ number_format($producto->precio, 2, '.', ',') }}</span>
+                                            <span class="text-[10px] text-zinc-400 font-sans">Precio regular</span>
+                                        @endif
                                     </div>
                                 </td>
                                 

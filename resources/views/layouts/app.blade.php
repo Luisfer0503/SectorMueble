@@ -396,9 +396,9 @@
                     </a>
                     @endif
 
-                    <!-- 5. CATÁLOGO COMPLETO -->
+                    <!-- 5. VER TODO -->
                     <a href="{{ route('catalogo') }}" class="text-xs font-bold uppercase tracking-wider text-zinc-800 hover:text-[#88674B] py-1 transition-colors">
-                        Catálogo Completo
+                        Ver todo
                     </a>
                 </nav>
 
@@ -566,10 +566,10 @@
                 </div>
                 @endif
 
-                <!-- 5. CATÁLOGO COMPLETO -->
+                <!-- 5. VER TODO -->
                 <div class="border border-white/20 rounded-2xl overflow-hidden bg-black/15 transition-all">
                     <a href="{{ route('catalogo') }}" class="flex items-center justify-between p-3.5 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-white/10 transition-colors">
-                        <span>Catálogo Completo</span>
+                        <span>Ver todo</span>
                         <svg class="w-4 h-4 text-white/80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                         </svg>

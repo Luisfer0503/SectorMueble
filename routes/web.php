@@ -122,6 +122,17 @@ Route::prefix('admin')->middleware('es_admin')->group(function () {
     Route::post('/subarticulos/toggle-agotado/{id}', [AdminController::class, 'toggleSubarticuloAgotado'])->name('admin.productos.subarticulo_toggle_agotado');
     Route::post('/subarticulos/toggle-ultima-pieza/{id}', [AdminController::class, 'toggleSubarticuloUltimaPieza'])->name('admin.productos.subarticulo_toggle_ultima_pieza');
 
+    // CRUD de Promociones del Mes (Pago de Contado y Pago a Meses MSI)
+    Route::get('/promociones', [AdminController::class, 'promocionesIndex'])->name('admin.promociones');
+    Route::get('/promociones/crear', [AdminController::class, 'promocionesCrear'])->name('admin.promociones.crear');
+    Route::post('/promociones/guardar', [AdminController::class, 'promocionesGuardar'])->name('admin.promociones.guardar');
+    Route::get('/promociones/editar/{id}', [AdminController::class, 'promocionesEditar'])->name('admin.promociones.editar');
+    Route::post('/promociones/actualizar/{id}', [AdminController::class, 'promocionesActualizar'])->name('admin.promociones.actualizar');
+    Route::post('/promociones/activar/{id}', [AdminController::class, 'promocionesActivar'])->name('admin.promociones.activar');
+    Route::post('/promociones/desactivar/{id}', [AdminController::class, 'promocionesDesactivar'])->name('admin.promociones.desactivar');
+    Route::post('/promociones/seleccionar-mes', [AdminController::class, 'promocionesSeleccionarMes'])->name('admin.promociones.seleccionar_mes');
+    Route::post('/promociones/eliminar/{id}', [AdminController::class, 'promocionesEliminar'])->name('admin.promociones.eliminar');
+
     // CRUD de Cupones / Descuentos
     Route::get('/cupones', [AdminController::class, 'cuponesIndex'])->name('admin.cupones');
     Route::get('/cupones/crear', [AdminController::class, 'cuponesCrear'])->name('admin.cupones.crear');

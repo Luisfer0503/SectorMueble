@@ -52,10 +52,26 @@ class ProductoDetalle extends Model
     }
 
     /**
+     * Indica si el subartículo pertenece a un mueble con promoción mensual activa.
+     */
+    public function tienePromoMensualActiva(): bool
+    {
+        $promo = Promocion::getActiva();
+        if (!$promo) {
+            return false;
+        }
+        return $promo->aplicaAProducto((int) $this->producto_id);
+    }
+
+    /**
      * Indica si el subartículo pertenece a un mueble con promoción especial seleccionada.
      */
     public function isPromoEspecial(): bool
     {
+        $promo = Promocion::getActiva();
+        if ($promo) {
+            return $promo->tieneProducto((int) $this->producto_id);
+        }
         if ($this->relationLoaded('producto')) {
             return $this->producto ? $this->producto->isPromoEspecial() : false;
         }
@@ -64,25 +80,24 @@ class ProductoDetalle extends Model
 
     /**
      * Porcentaje de descuento para pago de contado.
-     * 50% para productos seleccionados, 40% para el resto (durante la campaña).
-     * Fuera de campaña: porcentaje_descuento individual si tiene.
      */
     public function getPorcentajeDescuentoContadoAttribute(): int
     {
-        if (Producto::isCampanaPromocionalActiva()) {
-            return $this->isPromoEspecial() ? 50 : 40;
+        $promo = Promocion::getActiva();
+        if ($promo && $promo->aplicaAProducto((int) $this->producto_id)) {
+            return $promo->porcentajeContadoParaProducto((int) $this->producto_id);
         }
         return (int) ($this->attributes['porcentaje_descuento'] ?? 0);
     }
 
     /**
-     * Porcentaje de descuento para pago con Meses Sin Intereses (3, 6, 9, 12 MSI).
-     * 35% para productos seleccionados, 30% para el resto (durante la campaña).
+     * Porcentaje de descuento para pago con Meses Sin Intereses (MSI).
      */
     public function getPorcentajeDescuentoMsiAttribute(): int
     {
-        if (Producto::isCampanaPromocionalActiva()) {
-            return $this->isPromoEspecial() ? 35 : 30;
+        $promo = Promocion::getActiva();
+        if ($promo && $promo->aplicaAProducto((int) $this->producto_id)) {
+            return $promo->porcentajeMsiParaProducto((int) $this->producto_id);
         }
         return 0;
     }
@@ -92,7 +107,7 @@ class ProductoDetalle extends Model
      */
     public function getPrecioContadoAttribute(): float
     {
-        if (Producto::isCampanaPromocionalActiva()) {
+        if ($this->tienePromoMensualActiva()) {
             $base = (float) $this->precio;
             return round($base * (1 - ($this->porcentaje_descuento_contado / 100)), 2);
         }
@@ -104,7 +119,7 @@ class ProductoDetalle extends Model
      */
     public function getPrecioMsiAttribute(): float
     {
-        if (Producto::isCampanaPromocionalActiva()) {
+        if ($this->tienePromoMensualActiva()) {
             $base = (float) $this->precio;
             return round($base * (1 - ($this->porcentaje_descuento_msi / 100)), 2);
         }
@@ -125,8 +140,8 @@ class ProductoDetalle extends Model
      */
     public function tieneDescuento(): bool
     {
-        if (Producto::isCampanaPromocionalActiva()) {
-            return true;
+        if ($this->tienePromoMensualActiva()) {
+            return $this->porcentaje_descuento_contado > 0 || $this->porcentaje_descuento_msi > 0;
         }
         return !is_null($this->attributes['porcentaje_descuento'] ?? null) && ((int) ($this->attributes['porcentaje_descuento'] ?? 0)) > 0;
     }
@@ -136,7 +151,7 @@ class ProductoDetalle extends Model
      */
     public function precioEfectivo(): float
     {
-        if (Producto::isCampanaPromocionalActiva()) {
+        if ($this->tienePromoMensualActiva()) {
             return $this->precio_contado;
         }
 
@@ -151,7 +166,7 @@ class ProductoDetalle extends Model
      */
     public function getPorcentajeDescuentoAttribute($value): int
     {
-        if (Producto::isCampanaPromocionalActiva()) {
+        if ($this->tienePromoMensualActiva()) {
             return $this->porcentaje_descuento_contado;
         }
         return (int) ($value ?? 0);
@@ -162,7 +177,7 @@ class ProductoDetalle extends Model
      */
     public function getPrecioDescuentoAttribute($value): float
     {
-        if (Producto::isCampanaPromocionalActiva()) {
+        if ($this->tienePromoMensualActiva()) {
             return $this->precio_contado;
         }
         return (float) ($value ?? $this->precio);

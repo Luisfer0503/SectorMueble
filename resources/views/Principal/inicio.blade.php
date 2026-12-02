@@ -318,16 +318,23 @@
                                 <h4 class="text-sm font-bold text-zinc-950 mt-1 line-clamp-1">{{ $prod->nombre }}</h4>
                                 
                                 @php
-                                    $promoActivaInicio = \App\Models\Producto::isCampanaPromocionalActiva();
+                                    $promoActivaObjInicio = \App\Models\Promocion::getActiva();
+                                    $prodTienePromoHotspot = $prod->tienePromoMensualActiva();
+                                    $prodTieneMsiHotspot = $prod->tieneMsiActivo();
+                                    $maxMsiInicio = $promoActivaObjInicio?->max_meses_msi ?? 12;
                                 @endphp
                                 <div class="mt-1 flex flex-col font-mono">
-                                    @if($promoActivaInicio)
-                                        <div class="flex items-center gap-1.5">
-                                            <span class="text-xs text-zinc-400 line-through font-sans">$ {{ number_format($prod->precio, 2, '.', ',') }}</span>
-                                            <span class="text-[11px] text-rose-600 font-black font-sans">(-{{ $prod->porcentaje_descuento_contado }}%)</span>
-                                        </div>
+                                    @if($prodTienePromoHotspot)
+                                        @if($prod->porcentaje_descuento_contado > 0)
+                                            <div class="flex items-center gap-1.5">
+                                                <span class="text-xs text-zinc-400 line-through font-sans">$ {{ number_format($prod->precio, 2, '.', ',') }}</span>
+                                                <span class="text-[11px] text-rose-600 font-black font-sans">(-{{ $prod->porcentaje_descuento_contado }}%)</span>
+                                            </div>
+                                        @endif
                                         <span class="text-xs text-[#88674B] font-extrabold font-sans">$ {{ number_format($prod->precio_contado, 2, '.', ',') }} MXN</span>
-                                        <span class="text-[10px] text-zinc-600 font-sans font-bold">o 12 MSI de $ {{ number_format($prod->getMensualidadMsi(12), 2, '.', ',') }}</span>
+                                        @if($prodTieneMsiHotspot)
+                                            <span class="text-[10px] text-zinc-600 font-sans font-bold">o {{ $maxMsiInicio }} MSI de $ {{ number_format($prod->getMensualidadMsi($maxMsiInicio), 2, '.', ',') }}</span>
+                                        @endif
                                     @else
                                         @if($prod->tieneDescuento())
                                             <span class="text-xs text-zinc-400 line-through font-sans">$ {{ number_format($prod->precio, 2, '.', ',') }}</span>
@@ -411,11 +418,15 @@
             <div class="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
                 @foreach($productosDestacados as $producto)
                     @php
+                        $promoObjDest = \App\Models\Promocion::getActiva();
                         $esUltimaPiezaProd = (bool)($producto->isUltimaPieza() || $producto->ultima_pieza || $producto->categoria === 'Últimas Piezas');
                         $destAgotado = (bool)($producto->isAgotado() || $producto->agotado || $producto->stock <= 0);
-                        $tieneDescuento = $promoActivaInicio || $producto->tieneDescuento();
-                        $precioVenta = $promoActivaInicio ? $producto->precio_contado : ($producto->tieneDescuento() ? $producto->precio_descuento : $producto->precio);
-                        $pctDescuento = $promoActivaInicio ? $producto->porcentaje_descuento_contado : $producto->porcentaje_descuento;
+                        $prodTienePromoDest = $producto->tienePromoMensualActiva();
+                        $prodTieneMsiDest = $producto->tieneMsiActivo();
+                        $maxMsiDest = $promoObjDest?->max_meses_msi ?? 12;
+                        $tieneDescuento = ($prodTienePromoDest && $producto->porcentaje_descuento_contado > 0) || (!$prodTienePromoDest && $producto->tieneDescuento());
+                        $precioVenta = $prodTienePromoDest ? $producto->precio_contado : ($producto->tieneDescuento() ? $producto->precio_descuento : $producto->precio);
+                        $pctDescuento = $prodTienePromoDest ? $producto->porcentaje_descuento_contado : $producto->porcentaje_descuento;
                     @endphp
                     <div class="product-item group relative bg-white border border-zinc-200/80 rounded-2xl p-3.5 flex flex-col justify-between h-full hover:border-zinc-300 hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1" data-cat="{{ $producto->categoria }}" data-ultima="{{ $esUltimaPiezaProd ? '1' : '0' }}">
                         
@@ -478,9 +489,9 @@
                                                 </span>
                                             @endif
                                         </div>
-                                        @if($promoActivaInicio)
+                                        @if($prodTieneMsiDest)
                                             <p class="text-[11px] text-zinc-500 mt-0.5 font-sans">
-                                                o 12 MSI de <strong class="font-semibold text-zinc-700">$ {{ number_format($producto->getMensualidadMsi(12), 2, '.', ',') }}</strong>
+                                                o {{ $maxMsiDest }} MSI de <strong class="font-semibold text-zinc-700">$ {{ number_format($producto->getMensualidadMsi($maxMsiDest), 2, '.', ',') }}</strong>
                                             </p>
                                         @endif
                                     @else
@@ -489,6 +500,11 @@
                                                 $ {{ number_format($producto->precio, 2, '.', ',') }}
                                             </span>
                                         </div>
+                                        @if($prodTieneMsiDest)
+                                            <p class="text-[11px] text-zinc-500 mt-0.5 font-sans">
+                                                o {{ $maxMsiDest }} MSI de <strong class="font-semibold text-zinc-700">$ {{ number_format($producto->getMensualidadMsi($maxMsiDest), 2, '.', ',') }}</strong>
+                                            </p>
+                                        @endif
                                     @endif
                                 </div>
                             </div>

@@ -91,30 +91,37 @@
 
                                                 <!-- Precio del ítem con Desglose Contado y MSI (o Tradicional fuera de campaña) -->
                                                 <div class="text-right shrink-0">
-                                                    @if($promoActiva ?? \App\Models\Producto::isCampanaPromocionalActiva())
-                                                        @php
-                                                            $baseItem = (float)($item['precio_original'] ?? $item['precio']);
-                                                            $isEsp = !empty($item['es_promo_especial']);
-                                                            $pContadoItem = $item['precio_contado'] ?? round($baseItem * ($isEsp ? 0.50 : 0.60), 2);
-                                                            $pMsiItem = $item['precio_msi'] ?? round($baseItem * ($isEsp ? 0.65 : 0.70), 2);
-                                                        @endphp
-
+                                                    @php
+                                                        $itemTienePromo = !empty($item['tiene_promo_mensual']);
+                                                        $itemTieneMsi = !empty($item['tiene_msi']);
+                                                        $baseItem = (float)($item['precio_base_original'] ?? $item['precio_original'] ?? $item['precio']);
+                                                        $pContadoItem = (float)($item['precio_contado'] ?? $item['precio']);
+                                                        $pMsiItem = (float)($item['precio_msi'] ?? $pContadoItem);
+                                                        $pctContadoItem = (int)($item['pct_contado'] ?? 0);
+                                                        $pctMsiItem = (int)($item['pct_msi'] ?? 0);
+                                                        $maxMsiCartItem = !empty($mesesMsiDisponibles) ? max($mesesMsiDisponibles) : 12;
+                                                    @endphp
+                                                    @if(($msiHabilitado ?? false) && $itemTienePromo)
                                                         <!-- Vista cuando está en modo CONTADO -->
                                                         <div class="item-price-contado-box {{ ($tipoPagoSeleccionado ?? 'contado') === 'msi' ? 'hidden' : '' }}">
                                                             <span class="text-base sm:text-lg font-bold text-zinc-950 font-sans block">
                                                                 ${{ number_format($pContadoItem * $item['cantidad'], 2, '.', ',') }}
                                                             </span>
-                                                            <div class="flex items-center justify-end gap-1.5 mt-0.5">
-                                                                <span class="text-[11px] text-zinc-400 line-through font-sans">
-                                                                    ${{ number_format($baseItem * $item['cantidad'], 2, '.', ',') }}
+                                                            @if($pctContadoItem > 0)
+                                                                <div class="flex items-center justify-end gap-1.5 mt-0.5">
+                                                                    <span class="text-[11px] text-zinc-400 line-through font-sans">
+                                                                        ${{ number_format($baseItem * $item['cantidad'], 2, '.', ',') }}
+                                                                    </span>
+                                                                    <span class="text-[9.5px] font-semibold text-zinc-800 bg-zinc-100 border border-zinc-200/80 px-1.5 py-0.5 rounded tracking-wide uppercase">
+                                                                        -{{ $pctContadoItem }}% Contado
+                                                                    </span>
+                                                                </div>
+                                                            @endif
+                                                            @if($itemTieneMsi)
+                                                                <span class="text-[11px] text-zinc-500 block font-sans mt-0.5">
+                                                                    o {{ $maxMsiCartItem }} MSI de ${{ number_format(($pMsiItem * $item['cantidad']) / $maxMsiCartItem, 2, '.', ',') }}
                                                                 </span>
-                                                                <span class="text-[9.5px] font-semibold text-zinc-800 bg-zinc-100 border border-zinc-200/80 px-1.5 py-0.5 rounded tracking-wide uppercase">
-                                                                    -{{ $isEsp ? '50' : '40' }}% Contado
-                                                                </span>
-                                                            </div>
-                                                            <span class="text-[11px] text-zinc-500 block font-sans mt-0.5">
-                                                                o 12 MSI de ${{ number_format(($pMsiItem * $item['cantidad']) / 12, 2, '.', ',') }}
-                                                            </span>
+                                                            @endif
                                                         </div>
 
                                                         <!-- Vista cuando está en modo MSI -->
@@ -122,16 +129,18 @@
                                                             <span class="text-base sm:text-lg font-bold text-zinc-950 font-sans block">
                                                                 ${{ number_format($pMsiItem * $item['cantidad'], 2, '.', ',') }}
                                                             </span>
-                                                            <div class="flex items-center justify-end gap-1.5 mt-0.5">
-                                                                <span class="text-[11px] text-zinc-400 line-through font-sans">
-                                                                    ${{ number_format($baseItem * $item['cantidad'], 2, '.', ',') }}
-                                                                </span>
-                                                                <span class="text-[9.5px] font-semibold text-zinc-800 bg-zinc-100 border border-zinc-200/80 px-1.5 py-0.5 rounded tracking-wide uppercase">
-                                                                    -{{ $isEsp ? '35' : '30' }}% MSI
-                                                                </span>
-                                                            </div>
+                                                            @if($pctMsiItem > 0)
+                                                                <div class="flex items-center justify-end gap-1.5 mt-0.5">
+                                                                    <span class="text-[11px] text-zinc-400 line-through font-sans">
+                                                                        ${{ number_format($baseItem * $item['cantidad'], 2, '.', ',') }}
+                                                                    </span>
+                                                                    <span class="text-[9.5px] font-semibold text-zinc-800 bg-zinc-100 border border-zinc-200/80 px-1.5 py-0.5 rounded tracking-wide uppercase">
+                                                                        -{{ $pctMsiItem }}% MSI
+                                                                    </span>
+                                                                </div>
+                                                            @endif
                                                             @php
-                                                                $mItemSel = $mesesMsiSeleccionado ?? 12;
+                                                                $mItemSel = $mesesMsiSeleccionado ?? $maxMsiCartItem;
                                                             @endphp
                                                             <span class="cart-item-msi-badge text-[10.5px] font-semibold text-zinc-700 block font-sans mt-1 bg-zinc-50 px-2 py-0.5 rounded border border-zinc-200"
                                                                   data-total-item="{{ $pMsiItem * $item['cantidad'] }}">
@@ -139,14 +148,19 @@
                                                             </span>
                                                         </div>
                                                     @else
-                                                        {{-- Formato Tradicional de Precio fuera de campaña --}}
+                                                        {{-- Formato Contado / Tradicional --}}
                                                         <span class="text-base sm:text-lg font-bold text-zinc-950 font-sans block">
-                                                            ${{ number_format($item['precio'] * $item['cantidad'], 2, '.', ',') }}
+                                                            ${{ number_format($pContadoItem * $item['cantidad'], 2, '.', ',') }}
                                                         </span>
-                                                        @if(!empty($item['con_descuento']) && $item['con_descuento'])
-                                                            <span class="text-[11px] text-zinc-400 line-through block font-sans">
-                                                                ${{ number_format($item['precio_original'] * $item['cantidad'], 2, '.', ',') }}
-                                                            </span>
+                                                        @if($baseItem > $pContadoItem && $pctContadoItem > 0)
+                                                            <div class="flex items-center justify-end gap-1.5 mt-0.5">
+                                                                <span class="text-[11px] text-zinc-400 line-through font-sans">
+                                                                    ${{ number_format($baseItem * $item['cantidad'], 2, '.', ',') }}
+                                                                </span>
+                                                                <span class="text-[9.5px] font-semibold text-zinc-800 bg-zinc-100 border border-zinc-200/80 px-1.5 py-0.5 rounded tracking-wide uppercase">
+                                                                    -{{ $pctContadoItem }}%
+                                                                </span>
+                                                            </div>
                                                         @endif
                                                     @endif
                                                 </div>
@@ -341,7 +355,14 @@
                         </div>
                     </div>
 
-                    @if($promoActiva ?? \App\Models\Producto::isCampanaPromocionalActiva())
+                    @if($msiHabilitado ?? false)
+                    @php
+                        $plazosCartDisp = !empty($mesesMsiDisponibles) ? $mesesMsiDisponibles : [3, 6, 9, 12];
+                        $colsCartMsi = count($plazosCartDisp) === 1 ? 'grid-cols-1' : (count($plazosCartDisp) === 2 ? 'grid-cols-2' : (count($plazosCartDisp) === 3 ? 'grid-cols-3' : 'grid-cols-4'));
+                        $cuotasCartMap = [3 => $cuotaMsi3, 6 => $cuotaMsi6, 9 => $cuotaMsi9, 12 => $cuotaMsi12];
+                        $badgeContadoCart = ($maxPctContadoCarrito ?? 0) > 0 ? 'Hasta ' . $maxPctContadoCarrito . '% OFF' : 'Contado';
+                        $badgeMsiCart = ($maxPctMsiCarrito ?? 0) > 0 ? 'Hasta ' . $maxPctMsiCarrito . '% + MSI' : 'Sin Intereses';
+                    @endphp
                     <!-- Selector Interactivo de Modalidad de Pago -->
                     <div class="mt-4 pt-4 border-t border-zinc-200">
                         <div class="flex items-center justify-between mb-2.5">
@@ -361,7 +382,7 @@
                                         <span class="text-xs font-bold uppercase text-zinc-950">Pago de Contado</span>
                                     </div>
                                     <span class="bg-zinc-900 text-white text-[9.5px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider">
-                                        Hasta 50% OFF
+                                        {{ $badgeContadoCart }}
                                     </span>
                                 </div>
                                 <div class="mt-2 pl-6.5 flex items-baseline justify-between">
@@ -379,14 +400,14 @@
                                         <span class="text-xs font-bold uppercase text-zinc-950">Meses Sin Intereses</span>
                                     </div>
                                     <span class="bg-zinc-100 text-zinc-800 border border-zinc-200 text-[9.5px] font-semibold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-                                        Hasta 35% + MSI
+                                        {{ $badgeMsiCart }}
                                     </span>
                                 </div>
                                 <div class="mt-2 pl-6.5 flex items-baseline justify-between flex-wrap gap-1">
                                     <span class="text-lg font-bold text-zinc-950 font-sans">${{ number_format($totalMsi, 2, '.', ',') }}</span>
                                     @php
-                                        $mActual = $mesesMsiSeleccionado ?? 12;
-                                        $cActual = ($mActual == 3) ? $cuotaMsi3 : (($mActual == 6) ? $cuotaMsi6 : (($mActual == 9) ? $cuotaMsi9 : $cuotaMsi12));
+                                        $mActual = $mesesMsiSeleccionado ?? max($plazosCartDisp);
+                                        $cActual = $cuotasCartMap[$mActual] ?? $cuotaMsi12;
                                     @endphp
                                     <span id="cart-msi-badge-top" class="text-xs font-semibold text-zinc-900 font-sans bg-zinc-100 px-2 py-0.5 rounded border border-zinc-200 shadow-2xs">
                                         {{ $mActual }} MSI de ${{ number_format($cActual, 2, '.', ',') }}/m
@@ -399,35 +420,16 @@
                                         <span class="text-[10.5px] font-bold uppercase text-zinc-900">Elige a cuántos meses deseas pagar:</span>
                                         <span class="text-[9px] text-zinc-400 font-medium uppercase tracking-wider">Toca una opción</span>
                                     </div>
-                                    <div class="grid grid-cols-4 gap-1.5 text-center font-sans">
-                                        <!-- 3 Meses -->
-                                        <button type="button" id="btn-msi-cart-3" onclick="seleccionarMesesMsi(3, event)"
-                                             class="cursor-pointer rounded-xl p-1.5 transition-all text-left flex flex-col justify-between {{ ($mesesMsiSeleccionado ?? 12) == 3 ? 'border-2 border-zinc-900 bg-zinc-900 text-white shadow-xs' : 'bg-white border border-zinc-200 hover:border-zinc-400 text-zinc-800' }}">
-                                            <span class="block text-[8.5px] uppercase font-semibold text-center {{ ($mesesMsiSeleccionado ?? 12) == 3 ? 'text-zinc-200' : 'text-zinc-500' }}">3 Meses</span>
-                                            <span class="text-[10.5px] font-bold block font-sans text-center mt-0.5 {{ ($mesesMsiSeleccionado ?? 12) == 3 ? 'text-white' : 'text-zinc-950' }}">${{ number_format($cuotaMsi3, 2, '.', ',') }}</span>
-                                            <span class="text-[8px] block text-center {{ ($mesesMsiSeleccionado ?? 12) == 3 ? 'text-zinc-300' : 'text-zinc-400' }}">/ mes</span>
-                                        </button>
-                                        <!-- 6 Meses -->
-                                        <button type="button" id="btn-msi-cart-6" onclick="seleccionarMesesMsi(6, event)"
-                                             class="cursor-pointer rounded-xl p-1.5 transition-all text-left flex flex-col justify-between {{ ($mesesMsiSeleccionado ?? 12) == 6 ? 'border-2 border-zinc-900 bg-zinc-900 text-white shadow-xs' : 'bg-white border border-zinc-200 hover:border-zinc-400 text-zinc-800' }}">
-                                            <span class="block text-[8.5px] uppercase font-semibold text-center {{ ($mesesMsiSeleccionado ?? 12) == 6 ? 'text-zinc-200' : 'text-zinc-500' }}">6 Meses</span>
-                                            <span class="text-[10.5px] font-bold block font-sans text-center mt-0.5 {{ ($mesesMsiSeleccionado ?? 12) == 6 ? 'text-white' : 'text-zinc-950' }}">${{ number_format($cuotaMsi6, 2, '.', ',') }}</span>
-                                            <span class="text-[8px] block text-center {{ ($mesesMsiSeleccionado ?? 12) == 6 ? 'text-zinc-300' : 'text-zinc-400' }}">/ mes</span>
-                                        </button>
-                                        <!-- 9 Meses -->
-                                        <button type="button" id="btn-msi-cart-9" onclick="seleccionarMesesMsi(9, event)"
-                                             class="cursor-pointer rounded-xl p-1.5 transition-all text-left flex flex-col justify-between {{ ($mesesMsiSeleccionado ?? 12) == 9 ? 'border-2 border-zinc-900 bg-zinc-900 text-white shadow-xs' : 'bg-white border border-zinc-200 hover:border-zinc-400 text-zinc-800' }}">
-                                            <span class="block text-[8.5px] uppercase font-semibold text-center {{ ($mesesMsiSeleccionado ?? 12) == 9 ? 'text-zinc-200' : 'text-zinc-500' }}">9 Meses</span>
-                                            <span class="text-[10.5px] font-bold block font-sans text-center mt-0.5 {{ ($mesesMsiSeleccionado ?? 12) == 9 ? 'text-white' : 'text-zinc-950' }}">${{ number_format($cuotaMsi9, 2, '.', ',') }}</span>
-                                            <span class="text-[8px] block text-center {{ ($mesesMsiSeleccionado ?? 12) == 9 ? 'text-zinc-300' : 'text-zinc-400' }}">/ mes</span>
-                                        </button>
-                                        <!-- 12 Meses -->
-                                        <button type="button" id="btn-msi-cart-12" onclick="seleccionarMesesMsi(12, event)"
-                                             class="cursor-pointer rounded-xl p-1.5 transition-all text-left flex flex-col justify-between {{ ($mesesMsiSeleccionado ?? 12) == 12 ? 'border-2 border-zinc-900 bg-zinc-900 text-white shadow-xs' : 'bg-white border border-zinc-200 hover:border-zinc-400 text-zinc-800' }}">
-                                            <span class="block text-[8.5px] uppercase font-semibold text-center {{ ($mesesMsiSeleccionado ?? 12) == 12 ? 'text-zinc-200' : 'text-zinc-500' }}">12 Meses</span>
-                                            <span class="text-[10.5px] font-bold block font-sans text-center mt-0.5 {{ ($mesesMsiSeleccionado ?? 12) == 12 ? 'text-white' : 'text-zinc-950' }}">${{ number_format($cuotaMsi12, 2, '.', ',') }}</span>
-                                            <span class="text-[8px] block text-center {{ ($mesesMsiSeleccionado ?? 12) == 12 ? 'text-zinc-300' : 'text-zinc-400' }}">/ mes</span>
-                                        </button>
+                                    <div class="grid {{ $colsCartMsi }} gap-1.5 text-center font-sans">
+                                        @foreach($plazosCartDisp as $plazoCart)
+                                            @php $esSelCart = ($mActual == $plazoCart); @endphp
+                                            <button type="button" id="btn-msi-cart-{{ $plazoCart }}" onclick="seleccionarMesesMsi({{ $plazoCart }}, event)"
+                                                 class="cursor-pointer rounded-xl p-1.5 transition-all text-left flex flex-col justify-between {{ $esSelCart ? 'border-2 border-zinc-900 bg-zinc-900 text-white shadow-xs' : 'bg-white border border-zinc-200 hover:border-zinc-400 text-zinc-800' }}">
+                                                <span class="block text-[8.5px] uppercase font-semibold text-center {{ $esSelCart ? 'text-zinc-200' : 'text-zinc-500' }}">{{ $plazoCart }} Meses</span>
+                                                <span class="text-[10.5px] font-bold block font-sans text-center mt-0.5 {{ $esSelCart ? 'text-white' : 'text-zinc-950' }}">${{ number_format($cuotasCartMap[$plazoCart] ?? 0, 2, '.', ',') }}</span>
+                                                <span class="text-[8px] block text-center {{ $esSelCart ? 'text-zinc-300' : 'text-zinc-400' }}">/ mes</span>
+                                            </button>
+                                        @endforeach
                                     </div>
 
                                     <!-- Recuadro informativo con la cantidad exacta -->
@@ -455,7 +457,7 @@
                     <!-- Total Estimado -->
                     <div class="flex items-center justify-between py-4 text-zinc-950 border-t border-zinc-150 mt-3">
                         <span id="label-total-cart" class="text-sm sm:text-base font-bold">
-                            @if($promoActiva ?? \App\Models\Producto::isCampanaPromocionalActiva())
+                            @if($msiHabilitado ?? false)
                                 Total estimado ({{ ($tipoPagoSeleccionado ?? 'contado') === 'msi' ? 'Meses Sin Intereses' : 'Contado' }})
                             @else
                                 Total estimado
@@ -469,7 +471,7 @@
                     <!-- Botón Principal "Continuar" -->
                     <div class="mt-2 space-y-2.5">
                         @if(!empty($carrito))
-                            <a id="btn-continuar-checkout" href="{{ route('checkout') }}{{ ($promoActiva ?? \App\Models\Producto::isCampanaPromocionalActiva()) ? '?tipo_pago=' . ($tipoPagoSeleccionado ?? 'contado') . '&meses_msi=' . ($mesesMsiSeleccionado ?? 12) : '' }}" class="w-full block text-center bg-zinc-900 hover:bg-black text-white text-xs sm:text-sm font-bold uppercase tracking-wider py-4 rounded-xl transition-all shadow-xs active:scale-98">
+                            <a id="btn-continuar-checkout" href="{{ route('checkout') }}{{ ($msiHabilitado ?? false) ? '?tipo_pago=' . ($tipoPagoSeleccionado ?? 'contado') . '&meses_msi=' . ($mesesMsiSeleccionado ?? 12) : '' }}" class="w-full block text-center bg-zinc-900 hover:bg-black text-white text-xs sm:text-sm font-bold uppercase tracking-wider py-4 rounded-xl transition-all shadow-xs active:scale-98">
                                 Continuar
                             </a>
                         @else

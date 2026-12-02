@@ -1,13 +1,13 @@
 @extends('layouts.app')
 
-@section('titulo', 'Catálogo de Muebles de Diseño | Sector Mueble')
+@section('titulo', 'Nuestra Colección | Sector Mueble')
 
 @section('contenido')
     <!-- Catalog Header -->
     <div class="bg-zinc-100/80 border-b border-zinc-200 py-6 sm:py-10">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
             <div>
-                <h1 class="serif-title text-2xl sm:text-4xl font-bold text-zinc-950">Catálogo de Muebles</h1>
+                <h1 class="serif-title text-2xl sm:text-4xl font-bold text-zinc-950">Nuestra Colección</h1>
                 <p class="mt-1 text-zinc-500 text-xs sm:text-sm">Explora nuestra colección cuidadosamente seleccionada para cada rincón de tu casa.</p>
             </div>
             
