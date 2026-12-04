@@ -558,12 +558,15 @@
             <div class="p-5 sm:p-6 space-y-5 overflow-y-auto">
                 <!-- Área de Cámara / Escáner Barcode / Preview -->
                 <div class="bg-slate-100 p-4 rounded-2xl text-center border-2 border-dashed border-slate-300 space-y-3">
-                    <!-- Lector de Código de Barras en Vivo (Html5Qrcode) -->
+                    <!-- Lector de Código de Barras en Vivo (Html5Qrcode + BarcodeDetector Nativo) -->
                     <div id="barcodeReaderWrapperAcc" class="hidden relative w-full rounded-xl overflow-hidden bg-black border-2 border-emerald-400 shadow-inner">
                         <div id="barcodeReaderAcc" class="w-full"></div>
-                        <div class="bg-emerald-950/90 text-emerald-200 text-[11px] font-bold py-1.5 px-3 flex items-center justify-between">
-                            <span>🟢 Apunta al código de barras para leerlo automáticamente...</span>
-                            <button type="button" onclick="detenerLectorBarrasAcc()" class="text-rose-300 hover:text-white underline font-black cursor-pointer">Detener</button>
+                        <div class="bg-emerald-950/95 text-emerald-200 text-[11px] font-bold py-2 px-3 flex flex-wrap items-center justify-between gap-2">
+                            <span id="estadoLectorBarrasAcc">🟢 Apunta firme al código de barras (verificación 3/3)...</span>
+                            <div class="flex items-center space-x-2">
+                                <button type="button" id="btnLinternaBarrasAcc" onclick="toggleLinternaBarrasAcc()" class="hidden px-2.5 py-1 bg-amber-400/20 hover:bg-amber-400/30 text-amber-300 border border-amber-400/40 rounded-lg font-black cursor-pointer">🔦 Linterna</button>
+                                <button type="button" onclick="detenerLectorBarrasAcc()" class="text-rose-300 hover:text-white underline font-black cursor-pointer">Detener</button>
+                            </div>
                         </div>
                     </div>
 
@@ -599,6 +602,13 @@
                             <input type="file" id="fileInputAcc" accept="image/*" class="hidden" onchange="cargarArchivoAcc(event)">
                         </label>
                     </div>
+
+                    <div class="flex items-center justify-center pt-1">
+                        <label class="inline-flex items-center space-x-2 text-[11px] text-slate-500 font-semibold cursor-pointer select-none" title="Por defecto solo se leen formatos comerciales con dígito verificador (EAN-13, UPC-A, EAN-8, Code 128) para evitar lecturas erróneas. Activa esto solo para códigos industriales Code 39 / ITF.">
+                            <input type="checkbox" id="chkModoAmpliadoBarrasAcc" class="w-3.5 h-3.5 rounded text-amber-600 focus:ring-amber-500">
+                            <span>Incluir formatos industriales (Code 39 / ITF / Codabar)</span>
+                        </label>
+                    </div>
                 </div>
 
                 <!-- Alerta si el código de barras escaneado ya existe -->
@@ -622,7 +632,11 @@
                             <label class="block text-xs font-extrabold text-slate-900 mb-1">
                                 Código de Barras <span class="text-amber-700 font-bold">(Enfoque Principal · Pistola o Cámara)</span>
                             </label>
-                            <input type="text" id="escanerCodigoBarrasAcc" name="codigo_barras" onblur="verificarBarcodeEnModal(this.value)" placeholder="Ej. 7501234567890" class="w-full px-3.5 py-2.5 bg-amber-50/70 border-2 border-amber-400 rounded-xl text-sm font-mono font-black text-slate-900 focus:ring-2 focus:ring-amber-500">
+                            <div class="flex items-center space-x-2">
+                                <input type="text" id="escanerCodigoBarrasAcc" name="codigo_barras" onkeydown="if(event.key==='Enter'){ event.preventDefault(); verificarBarcodeEnModal(this.value); document.getElementById('escanerNombreAcc')?.focus(); }" onblur="verificarBarcodeEnModal(this.value)" placeholder="Ej. 7501234567890" class="w-full px-3.5 py-2.5 bg-amber-50/70 border-2 border-amber-400 rounded-xl text-sm font-mono font-black text-slate-900 focus:ring-2 focus:ring-amber-500">
+                                <button type="button" onclick="iniciarLectorBarrasAcc()" class="px-3 py-2.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-black text-xs rounded-xl border border-emerald-300 shrink-0 cursor-pointer" title="Volver a escanear código de barras">🔄</button>
+                            </div>
+                            <div id="badgeConfirmacionBarcodeAcc" class="hidden mt-1.5 text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1 flex items-center justify-between"></div>
                         </div>
 
                         <div class="sm:col-span-2">
@@ -689,7 +703,7 @@
                         <label class="block text-xs font-extrabold text-slate-900 mb-1">
                             Código de Barras <span class="text-amber-700 font-bold">(Pistola USB o Manual)</span>
                         </label>
-                        <input type="text" id="manualCodigoBarrasAcc" name="codigo_barras" placeholder="Ej. 7501234567890" class="w-full px-3.5 py-2.5 bg-amber-50/70 border-2 border-amber-400 rounded-xl text-sm font-mono font-black text-slate-900 focus:ring-2 focus:ring-amber-500">
+                        <input type="text" id="manualCodigoBarrasAcc" name="codigo_barras" onkeydown="if(event.key==='Enter'){ event.preventDefault(); document.getElementById('manualNombreAcc')?.focus(); }" placeholder="Ej. 7501234567890" class="w-full px-3.5 py-2.5 bg-amber-50/70 border-2 border-amber-400 rounded-xl text-sm font-mono font-black text-slate-900 focus:ring-2 focus:ring-amber-500">
                     </div>
 
                     <div class="sm:col-span-2">
@@ -755,7 +769,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="sm:col-span-2">
                         <label class="block text-xs font-extrabold text-slate-900 mb-1">Código de Barras</label>
-                        <input type="text" id="editAccCodigo" name="codigo_barras" class="w-full px-3 py-2.5 bg-amber-50/70 border-2 border-amber-400 rounded-xl text-xs font-mono font-black text-slate-900">
+                        <input type="text" id="editAccCodigo" name="codigo_barras" onkeydown="if(event.key==='Enter'){ event.preventDefault(); document.getElementById('editAccNombre')?.focus(); }" class="w-full px-3 py-2.5 bg-amber-50/70 border-2 border-amber-400 rounded-xl text-xs font-mono font-black text-slate-900">
                     </div>
 
                     <div class="sm:col-span-2">
@@ -821,7 +835,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="sm:col-span-2">
                         <label class="block text-xs font-extrabold text-slate-900 mb-1">Código de Barras (Nuevo)</label>
-                        <input type="text" id="dupAccCodigo" name="codigo_barras" placeholder="Escanea o escribe el nuevo código de barras" class="w-full px-3 py-2.5 bg-amber-50/70 border-2 border-amber-400 rounded-xl text-xs font-mono font-black text-slate-900">
+                        <input type="text" id="dupAccCodigo" name="codigo_barras" onkeydown="if(event.key==='Enter'){ event.preventDefault(); document.getElementById('dupAccNombre')?.focus(); }" placeholder="Escanea o escribe el nuevo código de barras" class="w-full px-3 py-2.5 bg-amber-50/70 border-2 border-amber-400 rounded-xl text-xs font-mono font-black text-slate-900">
                     </div>
 
                     <div class="sm:col-span-2">
@@ -1301,9 +1315,66 @@
             document.getElementById('modalApiKeyAcc').classList.add('hidden');
         }
 
-        // ==================== LECTOR DE CÓDIGO DE BARRAS EN VIVO (HTML5-QRCODE) ====================
-        function iniciarLectorBarrasAcc() {
+        // ==================== LECTOR DE CÓDIGO DE BARRAS EN VIVO (ALTA PRECISIÓN) ====================
+        let lecturasRecientesBarcode = [];
+        let bloqueoLecturaBarras = false;
+        let linternaActivaBarras = false;
+
+        /**
+         * Valida el dígito verificador GS1 Modulo-10 (EAN-13, UPC-A, EAN-8, GTIN-14).
+         */
+        function validarDigitoVerificadorGS1(digitos) {
+            if (!/^\d+$/.test(digitos)) return false;
+            if (![8, 12, 13, 14].includes(digitos.length)) return false;
+
+            const checkDigit = parseInt(digitos[digitos.length - 1], 10);
+            let suma = 0;
+            let peso = 3;
+            for (let i = digitos.length - 2; i >= 0; i--) {
+                suma += parseInt(digitos[i], 10) * peso;
+                peso = (peso === 3) ? 1 : 3;
+            }
+            const esperado = (10 - (suma % 10)) % 10;
+            return checkDigit === esperado;
+        }
+
+        /**
+         * Valida formato y dígito verificador para descartar falsas lecturas de cuadros borrosos.
+         */
+        function validarLecturaBarcode(code, formatName = '') {
+            if (!code || code.length < 4 || code.length > 64) return false;
+            if (/[\x00-\x1F\x7F]/.test(code)) return false;
+
+            const fmt = (formatName || '').toUpperCase().replace(/-/g, '_');
+
+            if (fmt === 'EAN_13') {
+                return /^\d{13}$/.test(code) && validarDigitoVerificadorGS1(code);
+            }
+            if (fmt === 'UPC_A') {
+                return /^\d{12}$/.test(code) && validarDigitoVerificadorGS1(code);
+            }
+            if (fmt === 'EAN_8') {
+                return /^\d{8}$/.test(code) && validarDigitoVerificadorGS1(code);
+            }
+            if (fmt === 'UPC_E') {
+                return /^\d{6,8}$/.test(code);
+            }
+            if (fmt === 'ITF') {
+                return /^\d{6,}$/.test(code) && (code.length % 2 === 0);
+            }
+            return true;
+        }
+
+        function mostrarConfirmacionBarcode(code, detalleTexto) {
+            const badge = document.getElementById('badgeConfirmacionBarcodeAcc');
+            if (!badge) return;
+            badge.innerHTML = `<span>✅ <strong>${code}</strong> — ${detalleTexto}</span>`;
+            badge.classList.remove('hidden');
+        }
+
+        async function iniciarLectorBarrasAcc() {
             detenerCamaraFotoAcc();
+            await detenerLectorBarrasAcc();
 
             if (typeof Html5Qrcode === 'undefined') {
                 alert('La librería de escaneo en vivo no cargó. Puedes usar "📷 Cámara para Foto" o tu pistola de código de barras.');
@@ -1312,65 +1383,222 @@
 
             const wrapper = document.getElementById('barcodeReaderWrapperAcc');
             const camContainer = document.getElementById('camaraContainerAcc');
+            const estadoEl = document.getElementById('estadoLectorBarrasAcc');
+            const btnLinterna = document.getElementById('btnLinternaBarrasAcc');
+            const badgeConf = document.getElementById('badgeConfirmacionBarcodeAcc');
+
             wrapper.classList.remove('hidden');
             camContainer.classList.add('hidden');
+            if (btnLinterna) btnLinterna.classList.add('hidden');
+            if (badgeConf) badgeConf.classList.add('hidden');
+            if (estadoEl) estadoEl.innerText = '🟢 Iniciando cámara HD... apunta firme al código de barras.';
 
-            if (lectorBarrasActivo) return;
+            lecturasRecientesBarcode = [];
+            bloqueoLecturaBarras = false;
+            linternaActivaBarras = false;
 
-            html5QrCodeAcc = new Html5Qrcode('barcodeReaderAcc');
-            const config = {
-                fps: 12,
-                qrbox: { width: 280, height: 120 },
-                aspectRatio: 1.777,
-                formatsToSupport: [
-                    Html5QrcodeSupportedFormats.EAN_13,
-                    Html5QrcodeSupportedFormats.EAN_8,
-                    Html5QrcodeSupportedFormats.UPC_A,
-                    Html5QrcodeSupportedFormats.UPC_E,
-                    Html5QrcodeSupportedFormats.CODE_128,
+            const modoAmpliado = document.getElementById('chkModoAmpliadoBarrasAcc')?.checked || false;
+            const formatos = [
+                Html5QrcodeSupportedFormats.EAN_13,
+                Html5QrcodeSupportedFormats.EAN_8,
+                Html5QrcodeSupportedFormats.UPC_A,
+                Html5QrcodeSupportedFormats.UPC_E,
+                Html5QrcodeSupportedFormats.CODE_128,
+                Html5QrcodeSupportedFormats.QR_CODE
+            ];
+            if (modoAmpliado) {
+                formatos.push(
                     Html5QrcodeSupportedFormats.CODE_39,
                     Html5QrcodeSupportedFormats.CODE_93,
                     Html5QrcodeSupportedFormats.ITF,
-                    Html5QrcodeSupportedFormats.CODABAR,
-                    Html5QrcodeSupportedFormats.QR_CODE
-                ]
+                    Html5QrcodeSupportedFormats.CODABAR
+                );
+            }
+
+            // En html5-qrcode v2.3.8 formatsToSupport y useBarCodeDetectorIfSupported VAN EN EL CONSTRUCTOR
+            html5QrCodeAcc = new Html5Qrcode('barcodeReaderAcc', {
+                formatsToSupport: formatos,
+                experimentalFeatures: {
+                    useBarCodeDetectorIfSupported: true
+                },
+                verbose: false
+            });
+
+            const scanConfig = {
+                fps: 15,
+                qrbox: (viewfinderWidth, viewfinderHeight) => {
+                    const width = Math.max(220, Math.min(Math.floor(viewfinderWidth * 0.86), 460));
+                    const height = Math.max(110, Math.min(Math.floor(viewfinderHeight * 0.44), 200));
+                    return { width, height };
+                },
+                aspectRatio: 1.777,
+                disableFlip: true
             };
 
-            html5QrCodeAcc.start(
-                { facingMode: 'environment' },
-                config,
-                (decodedText) => {
-                    reproducirBeepBarcode();
-                    const codeClean = (decodedText || '').trim();
-                    document.getElementById('escanerCodigoBarrasAcc').value = codeClean;
-                    detenerLectorBarrasAcc();
-                    verificarBarcodeEnModal(codeClean);
-                    document.getElementById('escanerNombreAcc')?.focus();
-                },
-                () => {}
-            ).then(() => {
+            const onScanSuccess = (decodedText, decodedResult) => {
+                if (bloqueoLecturaBarras) return;
+
+                const codeClean = (decodedText || '').trim().replace(/\s+/g, '');
+                const formatName = decodedResult?.result?.format?.formatName || '';
+
+                if (!validarLecturaBarcode(codeClean, formatName)) {
+                    return;
+                }
+
+                const ahora = Date.now();
+                // Mantener solo lecturas de los últimos 1.8 segundos
+                lecturasRecientesBarcode = lecturasRecientesBarcode.filter(r => (ahora - r.ts) <= 1800);
+                lecturasRecientesBarcode.push({ code: codeClean, format: formatName, ts: ahora });
+
+                const iguales = lecturasRecientesBarcode.filter(r => r.code === codeClean).length;
+                const fmtUpper = (formatName || '').toUpperCase();
+                const requeridas = (fmtUpper === 'QR_CODE')
+                    ? 2
+                    : (['CODE_39', 'CODE_93', 'ITF', 'CODABAR'].includes(fmtUpper) ? 4 : 3);
+
+                if (iguales < requeridas) {
+                    if (estadoEl) {
+                        estadoEl.innerText = `🔎 Verificando ${codeClean} (${iguales}/${requeridas})... mantén firme`;
+                    }
+                    return;
+                }
+
+                // Consenso alcanzado: lectura confirmada con alta precisión
+                bloqueoLecturaBarras = true;
+                reproducirBeepBarcode();
+                document.getElementById('escanerCodigoBarrasAcc').value = codeClean;
+                mostrarConfirmacionBarcode(
+                    codeClean,
+                    `Verificado (${formatName || 'BARCODE'} · ${iguales}/${requeridas} lecturas idénticas)`
+                );
+                detenerLectorBarrasAcc();
+                verificarBarcodeEnModal(codeClean);
+                document.getElementById('escanerNombreAcc')?.focus();
+            };
+
+            const videoConstraintsHD = {
+                facingMode: { ideal: 'environment' },
+                width: { ideal: 1920, min: 1280 },
+                height: { ideal: 1080, min: 720 }
+            };
+
+            try {
+                try {
+                    await html5QrCodeAcc.start(videoConstraintsHD, scanConfig, onScanSuccess, () => {});
+                } catch (hdErr) {
+                    // Fallback seguro si el dispositivo no soporta resolución HD exacta
+                    await html5QrCodeAcc.start({ facingMode: 'environment' }, scanConfig, onScanSuccess, () => {});
+                }
+
                 lectorBarrasActivo = true;
-            }).catch((err) => {
+                if (estadoEl) {
+                    estadoEl.innerText = '🟢 Apunta firme al código de barras (verificación 3/3)...';
+                }
+
+                // Aplicar enfoque continuo y habilitar botón de linterna si la cámara lo soporta
+                try {
+                    const capabilities = html5QrCodeAcc.getRunningTrackCameraCapabilities?.();
+                    const trackSettings = html5QrCodeAcc.getRunningTrackSettings?.();
+                    const videoEl = document.querySelector('#barcodeReaderAcc video');
+                    const track = videoEl?.srcObject?.getVideoTracks?.()?.[0];
+                    if (track && typeof track.getCapabilities === 'function') {
+                        const caps = track.getCapabilities();
+                        if (caps.focusMode && caps.focusMode.includes('continuous')) {
+                            await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+                        }
+                        if (caps.torch && btnLinterna) {
+                            btnLinterna.classList.remove('hidden');
+                        }
+                    } else if (capabilities?.torchFeature?.()?.isSupported?.() && btnLinterna) {
+                        btnLinterna.classList.remove('hidden');
+                    }
+                } catch (capErr) {}
+            } catch (err) {
                 console.error(err);
+                lectorBarrasActivo = false;
                 wrapper.classList.add('hidden');
                 camContainer.classList.remove('hidden');
                 alert('No se pudo abrir la cámara para leer códigos de barras. Verifica los permisos del navegador o usa "📷 Cámara para Foto".');
-            });
+            }
         }
 
-        function detenerLectorBarrasAcc() {
+        async function toggleLinternaBarrasAcc() {
+            try {
+                const videoEl = document.querySelector('#barcodeReaderAcc video');
+                const track = videoEl?.srcObject?.getVideoTracks?.()?.[0];
+                if (!track) return;
+                linternaActivaBarras = !linternaActivaBarras;
+                await track.applyConstraints({ advanced: [{ torch: linternaActivaBarras }] });
+                const btn = document.getElementById('btnLinternaBarrasAcc');
+                if (btn) {
+                    btn.innerText = linternaActivaBarras ? '🔦 Apagar' : '🔦 Linterna';
+                }
+            } catch (e) {
+                console.warn('No se pudo activar la linterna:', e);
+            }
+        }
+
+        async function detenerLectorBarrasAcc() {
             const wrapper = document.getElementById('barcodeReaderWrapperAcc');
             const camContainer = document.getElementById('camaraContainerAcc');
+            const btnLinterna = document.getElementById('btnLinternaBarrasAcc');
+
             if (html5QrCodeAcc && lectorBarrasActivo) {
-                html5QrCodeAcc.stop().then(() => {
-                    html5QrCodeAcc.clear();
-                    lectorBarrasActivo = false;
-                }).catch(() => {
-                    lectorBarrasActivo = false;
-                });
+                try {
+                    await html5QrCodeAcc.stop();
+                } catch (e) {}
+                try {
+                    await html5QrCodeAcc.clear();
+                } catch (e) {}
+                lectorBarrasActivo = false;
+            }
+            html5QrCodeAcc = null;
+            lecturasRecientesBarcode = [];
+            linternaActivaBarras = false;
+            if (btnLinterna) {
+                btnLinterna.classList.add('hidden');
+                btnLinterna.innerText = '🔦 Linterna';
             }
             if (wrapper) wrapper.classList.add('hidden');
             if (camContainer) camContainer.classList.remove('hidden');
+        }
+
+        /**
+         * Intenta decodificar el código de barras directamente desde los píxeles de la foto
+         * usando el motor nativo BarcodeDetector del navegador (exactitud matemática de barras).
+         */
+        async function decodificarBarcodeLocalDesdeImagen(file, base64) {
+            if (typeof window.BarcodeDetector === 'undefined') {
+                return null;
+            }
+            try {
+                const detector = new window.BarcodeDetector({
+                    formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'qr_code']
+                });
+
+                let bitmap = null;
+                if (file) {
+                    bitmap = await createImageBitmap(file);
+                } else if (base64) {
+                    const blob = await (await fetch(base64)).blob();
+                    bitmap = await createImageBitmap(blob);
+                }
+                if (!bitmap) return null;
+
+                const detected = await detector.detect(bitmap);
+                bitmap.close?.();
+
+                for (const d of (detected || [])) {
+                    const codeClean = (d.rawValue || '').trim().replace(/\s+/g, '');
+                    const fmt = (d.format || '').toUpperCase();
+                    if (validarLecturaBarcode(codeClean, fmt)) {
+                        return { code: codeClean, format: fmt };
+                    }
+                }
+            } catch (e) {
+                console.warn('BarcodeDetector local omitido:', e);
+            }
+            return null;
         }
 
         function verificarBarcodeEnModal(barcode) {
@@ -1418,7 +1646,7 @@
 
         // ==================== CÁMARA PARA FOTO Y ANÁLISIS IA ====================
         async function iniciarCamaraFotoAcc() {
-            detenerLectorBarrasAcc();
+            await detenerLectorBarrasAcc();
 
             const video = document.getElementById('videoElementAcc');
             const placeholder = document.getElementById('placeholderCamaraAcc');
@@ -1427,9 +1655,15 @@
             const btnSolo = document.getElementById('btnCapturarSoloFotoAcc');
 
             try {
-                streamAcc = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }
-                });
+                try {
+                    streamAcc = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+                    });
+                } catch (hdErr) {
+                    streamAcc = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: 'environment' }
+                    });
+                }
                 video.srcObject = streamAcc;
                 video.classList.remove('hidden');
                 placeholder.classList.add('hidden');
@@ -1457,12 +1691,12 @@
             const canvas = document.getElementById('canvasElementAcc');
             const imgPreview = document.getElementById('imagePreviewAcc');
 
-            canvas.width = video.videoWidth || 1280;
-            canvas.height = video.videoHeight || 720;
+            canvas.width = video.videoWidth || 1920;
+            canvas.height = video.videoHeight || 1080;
             const ctx = canvas.getContext('2d');
             ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-            const base64Image = canvas.toDataURL('image/jpeg', 0.85);
+            const base64Image = canvas.toDataURL('image/jpeg', 0.92);
             imgPreview.src = base64Image;
             imgPreview.classList.remove('hidden');
             video.classList.add('hidden');
@@ -1490,9 +1724,18 @@
             enviarImagenAcc(file, null, true);
         }
 
-        function enviarImagenAcc(file, base64, conIA = true) {
+        async function enviarImagenAcc(file, base64, conIA = true) {
             const loading = document.getElementById('loadingIaAcc');
             loading.classList.remove('hidden');
+
+            // 1. Intentar decodificación exacta local de las barras en la foto (sin alucinación OCR)
+            const barcodeLocal = await decodificarBarcodeLocalDesdeImagen(file, base64);
+            if (barcodeLocal && barcodeLocal.code) {
+                reproducirBeepBarcode();
+                document.getElementById('escanerCodigoBarrasAcc').value = barcodeLocal.code;
+                mostrarConfirmacionBarcode(barcodeLocal.code, `Leído de las barras de la foto (${barcodeLocal.format} · Verificado)`);
+                verificarBarcodeEnModal(barcodeLocal.code);
+            }
 
             const formData = new FormData();
             if (file) {
@@ -1515,9 +1758,18 @@
                 if (data.success) {
                     document.getElementById('escanerImagenPathAcc').value = data.imagen_path || '';
                     if (conIA) {
-                        if (data.codigo_barras) {
-                            document.getElementById('escanerCodigoBarrasAcc').value = data.codigo_barras;
-                            verificarBarcodeEnModal(data.codigo_barras);
+                        // Solo usar el código de la IA si el decodificador matemático local no detectó uno verificado
+                        if (!barcodeLocal && data.codigo_barras) {
+                            const codeIA = (data.codigo_barras || '').trim().replace(/\s+/g, '');
+                            document.getElementById('escanerCodigoBarrasAcc').value = codeIA;
+                            const esValidoGS1 = validarDigitoVerificadorGS1(codeIA);
+                            mostrarConfirmacionBarcode(
+                                codeIA,
+                                esValidoGS1
+                                    ? 'Extraído por IA · Dígito verificador válido ✓'
+                                    : 'Extraído por IA · Revisa los dígitos impresos'
+                            );
+                            verificarBarcodeEnModal(codeIA);
                         }
                         if (data.nombre) {
                             document.getElementById('escanerNombreAcc').value = data.nombre;

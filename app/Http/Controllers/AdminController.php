@@ -4079,8 +4079,9 @@ class AdminController extends Controller
                 . "Las llaves obligatorias del JSON son: \"codigo_barras\", \"nombre\", \"precio\".\n\n"
                 . "REGLAS DE EXTRACCIÓN LÁSER:\n"
                 . "1. codigo_barras (PRIORIDAD MÁXIMA):\n"
-                . "   - Lee con 100% de exactitud los dígitos impresos debajo o junto al código de barras (EAN-13, EAN-8, UPC-A, Code 128, SKU numérico, etc.).\n"
-                . "   - Devuelve solo los dígitos/caracteres exactos del código sin espacios innecesarios (ejemplo: \"7501234567890\"). Si no hay código de barras visible, deja \"\".\n\n"
+                . "   - Lee dígito por dígito con 100% de exactitud TODOS los números impresos debajo del código de barras (incluyendo el primer dígito a la izquierda y el último dígito verificador a la derecha).\n"
+                . "   - Verifica cuidadosamente la longitud estándar: EAN-13 tiene exactamente 13 dígitos, UPC-A tiene 12 dígitos, EAN-8 tiene 8 dígitos. NO omitas ni dupliques ningún dígito.\n"
+                . "   - Devuelve únicamente el código limpio sin espacios ni guiones (ejemplo: \"7501234567890\"). Si no hay código de barras visible, deja \"\".\n\n"
                 . "2. nombre:\n"
                 . "   - Extrae un nombre corto, claro y comercial del accesorio en español (ejemplo: \"AUDIFONOS BLUETOOTH\", \"CABLE USB TIPO C\", \"CARGADOR RAPIDO 20W\", \"RELOJ DEPORTIVO\", \"FUNDA SILICON\").\n"
                 . "   - Si es visible la marca/modelo en la caja o producto, puedes incluirlo de forma concisa.\n\n"
@@ -4121,8 +4122,9 @@ class AdminController extends Controller
                             $decoded = json_decode($matches[0], true);
                             if (is_array($decoded)) {
                                 $precioLimpio = preg_replace('/[^0-9.]/', '', (string)($decoded['precio'] ?? ''));
+                                $barcodeLimpio = preg_replace('/\s+/', '', trim((string)($decoded['codigo_barras'] ?? '')));
                                 return [
-                                    'codigo_barras' => trim((string)($decoded['codigo_barras'] ?? '')),
+                                    'codigo_barras' => $barcodeLimpio,
                                     'nombre'        => trim((string)($decoded['nombre'] ?? '')),
                                     'precio'        => is_numeric($precioLimpio) ? $precioLimpio : '',
                                     'fuente'        => 'Gemini Vision AI',
