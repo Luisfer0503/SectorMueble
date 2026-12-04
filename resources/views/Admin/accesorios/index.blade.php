@@ -1415,23 +1415,20 @@
                 );
             }
 
-            // En html5-qrcode v2.3.8 formatsToSupport y useBarCodeDetectorIfSupported VAN EN EL CONSTRUCTOR
-            html5QrCodeAcc = new Html5Qrcode('barcodeReaderAcc', {
-                formatsToSupport: formatos,
-                experimentalFeatures: {
-                    useBarCodeDetectorIfSupported: true
-                },
-                verbose: false
-            });
+            const safeQrbox = (viewfinderWidth, viewfinderHeight) => {
+                const maxW = Math.max(50, viewfinderWidth - 16);
+                const maxH = Math.max(50, viewfinderHeight - 16);
+                const width = Math.min(Math.floor(viewfinderWidth * 0.86), 420, maxW);
+                const height = Math.min(Math.floor(viewfinderHeight * 0.52), 190, maxH);
+                return {
+                    width: Math.max(50, width),
+                    height: Math.max(50, height)
+                };
+            };
 
             const scanConfig = {
                 fps: 15,
-                qrbox: (viewfinderWidth, viewfinderHeight) => {
-                    const width = Math.max(220, Math.min(Math.floor(viewfinderWidth * 0.86), 460));
-                    const height = Math.max(110, Math.min(Math.floor(viewfinderHeight * 0.44), 200));
-                    return { width, height };
-                },
-                aspectRatio: 1.777,
+                qrbox: safeQrbox,
                 disableFlip: true
             };
 
@@ -1476,18 +1473,67 @@
                 document.getElementById('escanerNombreAcc')?.focus();
             };
 
-            const videoConstraintsHD = {
-                facingMode: { ideal: 'environment' },
-                width: { ideal: 1920, min: 1280 },
-                height: { ideal: 1080, min: 720 }
+            // Función auxiliar para iniciar con instancia limpia (evita estado corrupto si falla un intento)
+            const intentarArranque = async (cameraIdOrConfig, usarBarcodeDetectorNativo) => {
+                const containerEl = document.getElementById('barcodeReaderAcc');
+                if (containerEl) containerEl.innerHTML = '';
+
+                const ctorConfig = {
+                    formatsToSupport: formatos,
+                    verbose: false
+                };
+                if (usarBarcodeDetectorNativo) {
+                    ctorConfig.experimentalFeatures = { useBarCodeDetectorIfSupported: true };
+                }
+
+                const instancia = new Html5Qrcode('barcodeReaderAcc', ctorConfig);
+                await instancia.start(cameraIdOrConfig, scanConfig, onScanSuccess, () => {});
+                return instancia;
             };
 
             try {
+                let iniciado = false;
+                let ultimoError = null;
+
+                // Intento 1: Cámara trasera con motor nativo BarcodeDetector (máxima precisión)
+                // IMPORTANTE: html5-qrcode solo admite 1 llave en el primer argumento ({ facingMode })
                 try {
-                    await html5QrCodeAcc.start(videoConstraintsHD, scanConfig, onScanSuccess, () => {});
-                } catch (hdErr) {
-                    // Fallback seguro si el dispositivo no soporta resolución HD exacta
-                    await html5QrCodeAcc.start({ facingMode: 'environment' }, scanConfig, onScanSuccess, () => {});
+                    html5QrCodeAcc = await intentarArranque({ facingMode: 'environment' }, true);
+                    iniciado = true;
+                } catch (e1) {
+                    ultimoError = e1;
+                    console.warn('Intento 1 lector barras:', e1);
+                }
+
+                // Intento 2: Seleccionar cámara explícita vía getCameras() sin experimentalFeatures
+                if (!iniciado) {
+                    try {
+                        const camaras = await Html5Qrcode.getCameras();
+                        if (camaras && camaras.length > 0) {
+                            const trasera = camaras.find(c => /back|rear|traser|environment/i.test(c.label || ''));
+                            const camId = trasera ? trasera.id : camaras[0].id;
+                            html5QrCodeAcc = await intentarArranque(camId, false);
+                            iniciado = true;
+                        }
+                    } catch (e2) {
+                        ultimoError = e2;
+                        console.warn('Intento 2 lector barras:', e2);
+                    }
+                }
+
+                // Intento 3: Respaldo con cámara frontal/predeterminada (laptops o dispositivos sin cámara trasera)
+                if (!iniciado) {
+                    try {
+                        html5QrCodeAcc = await intentarArranque({ facingMode: 'user' }, false);
+                        iniciado = true;
+                    } catch (e3) {
+                        ultimoError = e3;
+                        console.warn('Intento 3 lector barras:', e3);
+                    }
+                }
+
+                if (!iniciado) {
+                    throw ultimoError || new Error('No se encontró una cámara disponible.');
                 }
 
                 lectorBarrasActivo = true;
@@ -1495,30 +1541,38 @@
                     estadoEl.innerText = '🟢 Apunta firme al código de barras (verificación 3/3)...';
                 }
 
-                // Aplicar enfoque continuo y habilitar botón de linterna si la cámara lo soporta
+                // Mejorar resolución, activar enfoque continuo y linterna DESPUÉS de iniciar la cámara
                 try {
-                    const capabilities = html5QrCodeAcc.getRunningTrackCameraCapabilities?.();
-                    const trackSettings = html5QrCodeAcc.getRunningTrackSettings?.();
                     const videoEl = document.querySelector('#barcodeReaderAcc video');
                     const track = videoEl?.srcObject?.getVideoTracks?.()?.[0];
                     if (track && typeof track.getCapabilities === 'function') {
                         const caps = track.getCapabilities();
+                        const mejoras = {};
+                        if (caps.width && caps.width.max >= 1280) {
+                            mejoras.width = { ideal: Math.min(1920, caps.width.max) };
+                        }
+                        if (caps.height && caps.height.max >= 720) {
+                            mejoras.height = { ideal: Math.min(1080, caps.height.max) };
+                        }
                         if (caps.focusMode && caps.focusMode.includes('continuous')) {
-                            await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+                            mejoras.advanced = [{ focusMode: 'continuous' }];
+                        }
+                        if (Object.keys(mejoras).length > 0) {
+                            await track.applyConstraints(mejoras).catch(() => {});
                         }
                         if (caps.torch && btnLinterna) {
                             btnLinterna.classList.remove('hidden');
                         }
-                    } else if (capabilities?.torchFeature?.()?.isSupported?.() && btnLinterna) {
-                        btnLinterna.classList.remove('hidden');
                     }
                 } catch (capErr) {}
             } catch (err) {
-                console.error(err);
+                console.error('Error abriendo lector de barras:', err);
                 lectorBarrasActivo = false;
+                html5QrCodeAcc = null;
                 wrapper.classList.add('hidden');
                 camContainer.classList.remove('hidden');
-                alert('No se pudo abrir la cámara para leer códigos de barras. Verifica los permisos del navegador o usa "📷 Cámara para Foto".');
+                const detalle = (err && (err.message || err.toString())) ? `\n\nDetalle: ${err.message || err}` : '';
+                alert('No se pudo abrir la cámara para leer códigos de barras. Verifica los permisos del navegador (y que el sitio esté en HTTPS) o usa "📷 Cámara para Foto".' + detalle);
             }
         }
 
