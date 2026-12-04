@@ -65,9 +65,13 @@
                                         <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 text-xs font-extrabold">
                                             Contado: -{{ $promocionActiva->porcentaje_contado_general }}%
                                         </span>
-                                        @if($promocionActiva->tieneMsi())
+                                        @if($promocionActiva->tieneMsiGeneral())
                                             <span class="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 text-xs font-extrabold">
                                                 MSI: -{{ $promocionActiva->porcentaje_msi_general }}%
+                                            </span>
+                                        @else
+                                            <span class="px-2.5 py-1 rounded-lg bg-zinc-200 text-zinc-600 text-xs font-bold">
+                                                Sin MSI (Solo Contado)
                                             </span>
                                         @endif
                                     </div>
@@ -206,7 +210,7 @@
                                     <span class="text-[10px] text-zinc-600 font-semibold block mt-0.5">
                                         Plazos: {{ implode(', ', $promo->meses_msi_lista) }} MSI
                                         @if($promo->aplica_a_todos)
-                                            · Resto: -{{ $promo->porcentaje_msi_general }}%
+                                            · {{ $promo->tieneMsiGeneral() ? 'Resto: -' . $promo->porcentaje_msi_general . '%' : 'Solo seleccionados' }}
                                         @endif
                                     </span>
                                 @else

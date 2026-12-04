@@ -704,7 +704,7 @@
 
             // Actualizar Precio Dinámicamente (Contado y MSI)
             if (precioRaw > 0) {
-                const pctContado = parseFloat(btn.dataset.pctContado || 40);
+                const pctContado = parseFloat(btn.dataset.pctContado ?? 0);
                 const pctMsi = parseFloat(btn.dataset.pctMsi || 0);
                 const descPct = parseFloat(btn.dataset.descuentoPct || 0);
 

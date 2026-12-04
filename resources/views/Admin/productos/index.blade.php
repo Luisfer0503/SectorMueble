@@ -89,7 +89,7 @@
                 </a>
                 @if($promocionActiva->aplica_a_todos)
                     <a href="{{ route('admin.productos', ['promo' => 'regular']) }}" class="px-3 py-1 rounded-full text-xs font-bold transition-all {{ request('promo') === 'regular' ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200' }}">
-                        Promo General ({{ $promocionActiva->porcentaje_contado_general }}% Contado{{ $promocionActiva->tieneMsi() ? ' / ' . $promocionActiva->porcentaje_msi_general . '% MSI' : '' }}) ({{ max(0, \App\Models\Producto::count() - ($totalPromoEspecial ?? 0)) }})
+                        Promo General ({{ $promocionActiva->porcentaje_contado_general }}% Contado{{ $promocionActiva->tieneMsiGeneral() ? ' / ' . $promocionActiva->porcentaje_msi_general . '% MSI' : '' }}) ({{ max(0, \App\Models\Producto::count() - ($totalPromoEspecial ?? 0)) }})
                     </a>
                 @else
                     <a href="{{ route('admin.productos', ['promo' => 'regular']) }}" class="px-3 py-1 rounded-full text-xs font-bold transition-all {{ request('promo') === 'regular' ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200' }}">
@@ -204,7 +204,7 @@
                                                     @if($enPromoSel)
                                                         <span>⭐ {{ $promocionActiva->nombre }} ({{ $promocionActiva->porcentaje_contado }}%{{ $promocionActiva->tieneMsi() ? ' / ' . $promocionActiva->porcentaje_msi . '% MSI' : '' }})</span>
                                                     @elseif($promocionActiva->aplica_a_todos)
-                                                        <span>🏷️ Promo General ({{ $promocionActiva->porcentaje_contado_general }}%{{ $promocionActiva->tieneMsi() ? ' / ' . $promocionActiva->porcentaje_msi_general . '% MSI' : '' }})</span>
+                                                        <span>🏷️ Promo General ({{ $promocionActiva->porcentaje_contado_general }}% Contado{{ $promocionActiva->tieneMsiGeneral() ? ' / ' . $promocionActiva->porcentaje_msi_general . '% MSI' : '' }})</span>
                                                     @else
                                                         <span>+ Agregar a Promo del Mes</span>
                                                     @endif

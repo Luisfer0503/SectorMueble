@@ -353,6 +353,7 @@ class PrincipalController extends Controller
         $subtotalMsi = 0;
         $algunItemConPromo = false;
         $algunItemConMsi = false;
+        $algunItemSinMsi = false;
         $maxPctContadoCarrito = 0;
         $maxPctMsiCarrito = 0;
 
@@ -378,6 +379,8 @@ class PrincipalController extends Controller
             if ($calc['tiene_msi']) {
                 $algunItemConMsi = true;
                 $maxPctMsiCarrito = max($maxPctMsiCarrito, $calc['pct_msi']);
+            } else {
+                $algunItemSinMsi = true;
             }
 
             $subtotalContado += $calc['precio_contado'] * $item['cantidad'];
@@ -386,7 +389,8 @@ class PrincipalController extends Controller
         unset($item);
 
         $promoActiva = $algunItemConPromo;
-        $msiHabilitado = $algunItemConMsi && $msiGlobalHabilitado;
+        $msiHabilitado = !empty($carrito) && $algunItemConMsi && !$algunItemSinMsi && $msiGlobalHabilitado;
+        $carritoMixtoSinMsi = $algunItemConMsi && $algunItemSinMsi && $msiGlobalHabilitado;
 
         $tipoPagoSeleccionado = $msiHabilitado ? session()->get('tipo_pago_seleccionado', 'contado') : 'contado';
         if ($msiHabilitado && request()->has('tipo_pago') && in_array(request()->query('tipo_pago'), ['contado', 'msi'])) {
@@ -446,7 +450,7 @@ class PrincipalController extends Controller
             'totalContado', 'totalMsi', 'cuotaMsi12', 'cuotaMsi9', 'cuotaMsi6', 'cuotaMsi3',
             'envio', 'envioContado', 'envioMsi', 'descuento', 'total', 'cuponAplicado',
             'frecuentementeComprados', 'tipoPagoSeleccionado', 'mesesMsiSeleccionado',
-            'promoActiva', 'msiHabilitado', 'mesesMsiDisponibles', 'promocionActiva',
+            'promoActiva', 'msiHabilitado', 'carritoMixtoSinMsi', 'mesesMsiDisponibles', 'promocionActiva',
             'maxPctContadoCarrito', 'maxPctMsiCarrito'
         ));
     }
@@ -466,7 +470,7 @@ class PrincipalController extends Controller
         if ($tienePromoMensual) {
             $esEspecial = $promocionActiva->tieneProducto($productoId);
             $pctContado = $promocionActiva->porcentajeContadoParaProducto($productoId);
-            $tieneMsi = $promocionActiva->tieneMsi();
+            $tieneMsi = $promocionActiva->tieneMsiParaProducto($productoId);
             $pctMsi = $tieneMsi ? $promocionActiva->porcentajeMsiParaProducto($productoId) : 0;
 
             $precioContado = round($base * (1 - ($pctContado / 100)), 2);
@@ -643,7 +647,8 @@ class PrincipalController extends Controller
 
         $tipoPago = $request->input('tipo_pago');
         if ($tipoPago && in_array($tipoPago, ['contado', 'msi'])) {
-            session()->put('tipo_pago_seleccionado', $tipoPago);
+            $itemAgregadoTieneMsi = !empty($carrito[$itemKey]['tiene_msi']);
+            session()->put('tipo_pago_seleccionado', ($tipoPago === 'msi' && $itemAgregadoTieneMsi) ? 'msi' : 'contado');
         }
         $mesesMsi = (int) $request->input('meses_msi');
         if ($mesesMsi && in_array($mesesMsi, [3, 6, 9, 12])) {
@@ -863,6 +868,7 @@ class PrincipalController extends Controller
         $subtotalMsi = 0;
         $algunItemConPromo = false;
         $algunItemConMsi = false;
+        $algunItemSinMsi = false;
 
         foreach ($carrito as $id => &$item) {
             $prodModel = Producto::find($item['producto_id'] ?? $id);
@@ -882,6 +888,8 @@ class PrincipalController extends Controller
             }
             if ($calc['tiene_msi']) {
                 $algunItemConMsi = true;
+            } else {
+                $algunItemSinMsi = true;
             }
 
             $subtotalContado += $calc['precio_contado'] * $item['cantidad'];
@@ -890,7 +898,8 @@ class PrincipalController extends Controller
         unset($item);
 
         $promoActiva = $algunItemConPromo;
-        $msiHabilitado = $algunItemConMsi && $msiGlobalHabilitado;
+        $msiHabilitado = !empty($carrito) && $algunItemConMsi && !$algunItemSinMsi && $msiGlobalHabilitado;
+        $carritoMixtoSinMsi = $algunItemConMsi && $algunItemSinMsi && $msiGlobalHabilitado;
 
         $tipoPagoInicial = $msiHabilitado ? $request->query('tipo_pago', session('tipo_pago_seleccionado', 'contado')) : 'contado';
         if (!in_array($tipoPagoInicial, ['contado', 'msi'])) {
@@ -935,7 +944,7 @@ class PrincipalController extends Controller
         return view('Principal.checkout', compact(
             'carrito', 'subtotal', 'envio', 'descuento', 'descuentoMsi', 'envioMsi', 'total', 'cuponAplicado',
             'subtotalContado', 'subtotalMsi', 'totalMsi', 'cuotaMsi12', 'cuotaMsi9', 'cuotaMsi6', 'cuotaMsi3',
-            'tipoPagoInicial', 'mesesMsiInicial', 'promoActiva', 'msiHabilitado', 'mesesMsiDisponibles', 'promocionActiva'
+            'tipoPagoInicial', 'mesesMsiInicial', 'promoActiva', 'msiHabilitado', 'carritoMixtoSinMsi', 'mesesMsiDisponibles', 'promocionActiva'
         ));
     }
 
@@ -1108,7 +1117,19 @@ class PrincipalController extends Controller
             $mesesMsiDisponibles = $promocionActiva ? $promocionActiva->meses_msi_lista : [];
             $msiDisponibleGlobal = !empty($mesesMsiDisponibles);
 
-            $tipoPagoSolicitado = $msiDisponibleGlobal ? $request->input('tipo_pago', 'contado') : 'contado';
+            // Solo habilitar MSI si TODOS los muebles del carrito son elegibles para MSI en la promoción activa
+            $todosItemsMsiPedido = $msiDisponibleGlobal && !empty($carrito) && $promocionActiva !== null;
+            if ($todosItemsMsiPedido) {
+                foreach ($carrito as $cId => $cItem) {
+                    $cProdId = (int) ($cItem['producto_id'] ?? $cId);
+                    if ($cProdId <= 0 || !$promocionActiva->tieneMsiParaProducto($cProdId)) {
+                        $todosItemsMsiPedido = false;
+                        break;
+                    }
+                }
+            }
+
+            $tipoPagoSolicitado = $todosItemsMsiPedido ? $request->input('tipo_pago', 'contado') : 'contado';
             if (!in_array($tipoPagoSolicitado, ['contado', 'msi'])) {
                 $tipoPagoSolicitado = 'contado';
             }

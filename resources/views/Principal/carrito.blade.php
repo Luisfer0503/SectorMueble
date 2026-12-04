@@ -101,7 +101,7 @@
                                                         $pctMsiItem = (int)($item['pct_msi'] ?? 0);
                                                         $maxMsiCartItem = !empty($mesesMsiDisponibles) ? max($mesesMsiDisponibles) : 12;
                                                     @endphp
-                                                    @if(($msiHabilitado ?? false) && $itemTienePromo)
+                                                    @if(($msiHabilitado ?? false) && $itemTieneMsi)
                                                         <!-- Vista cuando está en modo CONTADO -->
                                                         <div class="item-price-contado-box {{ ($tipoPagoSeleccionado ?? 'contado') === 'msi' ? 'hidden' : '' }}">
                                                             <span class="text-base sm:text-lg font-bold text-zinc-950 font-sans block">
@@ -450,6 +450,13 @@
                                     <p class="text-[9.5px] text-zinc-400 italic mt-1.5 leading-tight">* Podrás confirmar tu plazo de <span id="cart-meses-hint" class="font-semibold text-zinc-700">{{ $mActual }}</span> meses sin intereses con tu tarjeta de crédito participante en Stripe.</p>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+                    @elseif($carritoMixtoSinMsi ?? false)
+                    <div class="mt-4 pt-4 border-t border-zinc-200">
+                        <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 leading-relaxed">
+                            <strong class="font-bold block mb-1">Pago de Contado únicamente en este carrito</strong>
+                            <span>Tu carrito combina muebles con promoción de Meses Sin Intereses y muebles con descuento exclusivo de Pago de Contado. Para pagar a MSI, compra los muebles participantes por separado.</span>
                         </div>
                     </div>
                     @endif

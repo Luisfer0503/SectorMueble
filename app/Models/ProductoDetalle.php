@@ -64,6 +64,18 @@ class ProductoDetalle extends Model
     }
 
     /**
+     * Indica si el subartículo cuenta con pago a Meses Sin Intereses (MSI) habilitado por la promoción activa.
+     */
+    public function tieneMsiActivo(): bool
+    {
+        $promo = Promocion::getActiva();
+        if (!$promo) {
+            return false;
+        }
+        return $promo->tieneMsiParaProducto((int) $this->producto_id);
+    }
+
+    /**
      * Indica si el subartículo pertenece a un mueble con promoción especial seleccionada.
      */
     public function isPromoEspecial(): bool

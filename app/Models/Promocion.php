@@ -42,6 +42,7 @@ class Promocion extends Model
         'aplica_a_todos',
         'porcentaje_contado_general',
         'porcentaje_msi_general',
+        'msi_en_general',
         'activa',
     ];
 
@@ -54,6 +55,7 @@ class Promocion extends Model
         'aplica_a_todos'             => 'boolean',
         'porcentaje_contado_general' => 'integer',
         'porcentaje_msi_general'     => 'integer',
+        'msi_en_general'             => 'boolean',
         'activa'                     => 'boolean',
     ];
 
@@ -198,6 +200,28 @@ class Promocion extends Model
     }
 
     /**
+     * Indica si el resto del catálogo (muebles no seleccionados) también cuenta con pago a Meses Sin Intereses (MSI).
+     */
+    public function tieneMsiGeneral(): bool
+    {
+        return $this->tieneMsi() && (bool) $this->aplica_a_todos && (bool) ($this->msi_en_general ?? true);
+    }
+
+    /**
+     * Indica si un mueble específico cuenta con pago a Meses Sin Intereses (MSI) en esta promoción.
+     */
+    public function tieneMsiParaProducto(int $productoId): bool
+    {
+        if (!$this->tieneMsi()) {
+            return false;
+        }
+        if ($this->tieneProducto($productoId)) {
+            return true;
+        }
+        return $this->tieneMsiGeneral();
+    }
+
+    /**
      * Verifica si un mueble específico está en la lista de muebles seleccionados de esta promoción.
      */
     public function tieneProducto(int $productoId): bool
@@ -243,13 +267,13 @@ class Promocion extends Model
      */
     public function porcentajeMsiParaProducto(int $productoId): int
     {
-        if (!$this->tieneMsi()) {
+        if (!$this->tieneMsiParaProducto($productoId)) {
             return 0;
         }
         if ($this->tieneProducto($productoId)) {
             return (int) $this->porcentaje_msi;
         }
-        if ($this->aplica_a_todos) {
+        if ($this->tieneMsiGeneral()) {
             return (int) $this->porcentaje_msi_general;
         }
         return 0;
@@ -274,7 +298,7 @@ class Promocion extends Model
         if (!$this->tieneMsi()) {
             return 0;
         }
-        if ($this->aplica_a_todos) {
+        if ($this->tieneMsiGeneral()) {
             return max((int) $this->porcentaje_msi, (int) $this->porcentaje_msi_general);
         }
         return (int) $this->porcentaje_msi;

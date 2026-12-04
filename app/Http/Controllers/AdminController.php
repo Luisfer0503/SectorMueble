@@ -788,9 +788,9 @@ class AdminController extends Controller
             Promocion::limpiarCache();
 
             $msg = $nuevoEstado
-                ? 'El mueble "' . $producto->nombre . '" ahora está incluido en "' . $promoActiva->nombre . '" (' . $promoActiva->porcentaje_contado . '% Contado / ' . $promoActiva->porcentaje_msi . '% MSI).'
+                ? 'El mueble "' . $producto->nombre . '" ahora está incluido en "' . $promoActiva->nombre . '" (' . $promoActiva->porcentaje_contado . '% Contado' . ($promoActiva->tieneMsi() ? ' / ' . $promoActiva->porcentaje_msi . '% MSI' : '') . ').'
                 : ($promoActiva->aplica_a_todos
-                    ? 'El mueble "' . $producto->nombre . '" ahora tiene el descuento general de "' . $promoActiva->nombre . '" (' . $promoActiva->porcentaje_contado_general . '% Contado / ' . $promoActiva->porcentaje_msi_general . '% MSI).'
+                    ? 'El mueble "' . $producto->nombre . '" ahora tiene el descuento general de "' . $promoActiva->nombre . '" (' . $promoActiva->porcentaje_contado_general . '% Contado' . ($promoActiva->tieneMsiGeneral() ? ' / ' . $promoActiva->porcentaje_msi_general . '% MSI' : ', sin MSI') . ').'
                     : 'El mueble "' . $producto->nombre . '" fue quitado de la promoción "' . $promoActiva->nombre . '".');
         } else {
             $msg = $nuevoEstado
@@ -983,6 +983,7 @@ class AdminController extends Controller
             'aplica_a_todos'             => false,
             'porcentaje_contado_general' => 0,
             'porcentaje_msi_general'     => 0,
+            'msi_en_general'             => true,
             'activa'                     => false,
         ]);
         $productosSeleccionadosIds = [];
@@ -1019,6 +1020,7 @@ class AdminController extends Controller
                 'aplica_a_todos'             => $datos['aplica_a_todos'],
                 'porcentaje_contado_general' => $datos['porcentaje_contado_general'],
                 'porcentaje_msi_general'     => $datos['porcentaje_msi_general'],
+                'msi_en_general'             => $datos['msi_en_general'],
                 'activa'                     => false,
             ]);
 
@@ -1089,6 +1091,7 @@ class AdminController extends Controller
                 'aplica_a_todos'             => $datos['aplica_a_todos'],
                 'porcentaje_contado_general' => $datos['porcentaje_contado_general'],
                 'porcentaje_msi_general'     => $datos['porcentaje_msi_general'],
+                'msi_en_general'             => $datos['msi_en_general'],
             ]);
 
             $promocion->productos()->sync($datos['producto_ids']);
@@ -1190,6 +1193,7 @@ class AdminController extends Controller
             'aplica_a_todos'             => 'nullable|boolean',
             'porcentaje_contado_general' => 'nullable|integer|min:0|max:99',
             'porcentaje_msi_general'     => 'nullable|integer|min:0|max:99',
+            'msi_en_general'             => 'nullable|boolean',
             'producto_ids'               => 'nullable|array',
             'producto_ids.*'             => 'integer|exists:productos,id',
         ]);
@@ -1209,6 +1213,8 @@ class AdminController extends Controller
         )));
         sort($mesesMsi);
 
+        $msiEnGeneral = $aplicaATodos && !empty($mesesMsi) && $request->boolean('msi_en_general');
+
         return [
             'nombre'                     => trim((string) $request->input('nombre')),
             'mes'                        => $request->filled('mes') ? (int) $request->input('mes') : null,
@@ -1219,7 +1225,8 @@ class AdminController extends Controller
             'meses_msi'                  => $mesesMsi,
             'aplica_a_todos'             => $aplicaATodos,
             'porcentaje_contado_general' => $aplicaATodos ? (int) $request->input('porcentaje_contado_general', 0) : 0,
-            'porcentaje_msi_general'     => ($aplicaATodos && !empty($mesesMsi)) ? (int) $request->input('porcentaje_msi_general', 0) : 0,
+            'porcentaje_msi_general'     => $msiEnGeneral ? (int) $request->input('porcentaje_msi_general', 0) : 0,
+            'msi_en_general'             => $msiEnGeneral,
             'producto_ids'               => $productoIds,
         ];
     }

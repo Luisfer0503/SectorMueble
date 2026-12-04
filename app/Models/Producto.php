@@ -141,10 +141,10 @@ class Producto extends Model
     public function tieneMsiActivo(): bool
     {
         $promo = Promocion::getActiva();
-        if (!$promo || !$promo->tieneMsi()) {
+        if (!$promo) {
             return false;
         }
-        return $promo->aplicaAProducto((int) $this->id);
+        return $promo->tieneMsiParaProducto((int) $this->id);
     }
 
     /**

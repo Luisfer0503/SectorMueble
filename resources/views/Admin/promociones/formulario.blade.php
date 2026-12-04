@@ -11,6 +11,7 @@
             $mesesMsiActuales = [];
         }
         $aplicaATodosActual = (bool) old('aplica_a_todos', $promocion->aplica_a_todos ?? false);
+        $msiEnGeneralActual = (bool) old('msi_en_general', $esEdicion ? ($promocion->msi_en_general ?? true) : true);
         $seleccionadosActuales = array_map('intval', old('producto_ids', $productosSeleccionadosIds ?? []));
     @endphp
 
@@ -237,36 +238,56 @@
                         </div>
 
                         <!-- Campos de descuento general para el resto del catálogo -->
-                        <div id="bloque-descuento-general" class="{{ $aplicaATodosActual ? '' : 'hidden' }} pt-3 mt-2 border-t border-zinc-200 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label for="porcentaje_contado_general" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-700 mb-1">
-                                    % Contado (Resto del catálogo)
-                                </label>
-                                <div class="relative">
-                                    <input type="number"
-                                           name="porcentaje_contado_general"
-                                           id="porcentaje_contado_general"
-                                           min="0"
-                                           max="99"
-                                           value="{{ old('porcentaje_contado_general', $promocion->porcentaje_contado_general ?? 0) }}"
-                                           class="w-full bg-white border border-zinc-300 rounded-xl px-3.5 py-2 pr-8 text-sm font-bold text-zinc-900">
-                                    <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-zinc-400">%</span>
+                        <div id="bloque-descuento-general" class="{{ $aplicaATodosActual ? '' : 'hidden' }} pt-3 mt-2 border-t border-zinc-200 space-y-3">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="porcentaje_contado_general" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-700 mb-1">
+                                        % Contado (Resto del catálogo)
+                                    </label>
+                                    <div class="relative">
+                                        <input type="number"
+                                               name="porcentaje_contado_general"
+                                               id="porcentaje_contado_general"
+                                               min="0"
+                                               max="99"
+                                               value="{{ old('porcentaje_contado_general', $promocion->porcentaje_contado_general ?? 0) }}"
+                                               class="w-full bg-white border border-zinc-300 rounded-xl px-3.5 py-2 pr-8 text-sm font-bold text-zinc-900">
+                                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-zinc-400">%</span>
+                                    </div>
+                                </div>
+                                <div id="campo-msi-general-wrapper" class="{{ $msiEnGeneralActual ? '' : 'opacity-50' }}">
+                                    <label for="porcentaje_msi_general" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-700 mb-1">
+                                        % MSI (Resto del catálogo)
+                                    </label>
+                                    <div class="relative">
+                                        <input type="number"
+                                               name="porcentaje_msi_general"
+                                               id="porcentaje_msi_general"
+                                               min="0"
+                                               max="99"
+                                               {{ $msiEnGeneralActual ? '' : 'disabled' }}
+                                               value="{{ old('porcentaje_msi_general', $promocion->porcentaje_msi_general ?? 0) }}"
+                                               class="w-full bg-white border border-zinc-300 rounded-xl px-3.5 py-2 pr-8 text-sm font-bold text-zinc-900 disabled:bg-zinc-100 disabled:cursor-not-allowed">
+                                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-zinc-400">%</span>
+                                    </div>
                                 </div>
                             </div>
-                            <div>
-                                <label for="porcentaje_msi_general" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-700 mb-1">
-                                    % MSI (Resto del catálogo)
+
+                            <div class="bg-white border border-zinc-200 rounded-xl px-3.5 py-2.5">
+                                <input type="hidden" name="msi_en_general" value="0">
+                                <label class="inline-flex items-start gap-2.5 cursor-pointer">
+                                    <input type="checkbox"
+                                           name="msi_en_general"
+                                           id="msi_en_general"
+                                           value="1"
+                                           {{ $msiEnGeneralActual ? 'checked' : '' }}
+                                           onchange="toggleMsiEnGeneral(this.checked)"
+                                           class="mt-0.5 h-4 w-4 text-amber-800 border-zinc-300 rounded focus:ring-amber-700">
+                                    <span class="text-xs font-bold text-zinc-800">
+                                        Habilitar Meses Sin Intereses (MSI) también en el resto del catálogo
+                                        <span class="block text-[11px] font-normal text-zinc-500">Si la desmarcas, el resto del catálogo tendrá únicamente Pago de Contado (sin MSI) y solo los muebles seleccionados tendrán MSI.</span>
+                                    </span>
                                 </label>
-                                <div class="relative">
-                                    <input type="number"
-                                           name="porcentaje_msi_general"
-                                           id="porcentaje_msi_general"
-                                           min="0"
-                                           max="99"
-                                           value="{{ old('porcentaje_msi_general', $promocion->porcentaje_msi_general ?? 0) }}"
-                                           class="w-full bg-white border border-zinc-300 rounded-xl px-3.5 py-2 pr-8 text-sm font-bold text-zinc-900">
-                                    <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-zinc-400">%</span>
-                                </div>
                             </div>
                         </div>
                     </div>
@@ -516,6 +537,16 @@
                     }
                 }
             });
+        }
+
+        function toggleMsiEnGeneral(habilitar) {
+            const wrapper = document.getElementById('campo-msi-general-wrapper');
+            const input = document.getElementById('porcentaje_msi_general');
+            if (wrapper) wrapper.classList.toggle('opacity-50', !habilitar);
+            if (input) {
+                input.disabled = !habilitar;
+                if (!habilitar) input.value = '0';
+            }
         }
 
         function toggleAlcanceGeneral(aplicaTodos) {
