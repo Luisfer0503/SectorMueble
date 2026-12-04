@@ -169,6 +169,22 @@ Route::prefix('admin')->middleware('es_admin')->group(function () {
     Route::get('/ropa/buscar-coincidencias', [AdminController::class, 'ropaBuscarCoincidencias'])->name('admin.ropa.buscar_coincidencias');
     Route::post('/ropa/actualizar-precios-masivo', [AdminController::class, 'ropaActualizarPreciosMasivo'])->name('admin.ropa.actualizar_precios_masivo');
 
+    // Inventario de Accesorios con Escáner de Código de Barras e IA de Foto
+    Route::get('/accesorios', [AdminController::class, 'accesoriosIndex'])->name('admin.accesorios');
+    Route::get('/accesorios/exportar-excel', [AdminController::class, 'accesoriosExportarExcel'])->name('admin.accesorios.excel');
+    Route::post('/accesorios/analizar-foto', [AdminController::class, 'accesoriosAnalizarFoto'])->name('admin.accesorios.analizar');
+    Route::post('/accesorios/subir-foto', [AdminController::class, 'accesoriosSubirFoto'])->name('admin.accesorios.subir_foto');
+    Route::post('/accesorios/guardar', [AdminController::class, 'accesoriosGuardar'])->name('admin.accesorios.guardar');
+    Route::post('/accesorios/guardar-apikey', [AdminController::class, 'zapatosGuardarApiKey'])->name('admin.accesorios.apikey');
+    Route::post('/accesorios/actualizar/{id}', [AdminController::class, 'accesoriosActualizar'])->name('admin.accesorios.actualizar');
+    Route::post('/accesorios/ajustar-stock/{id}', [AdminController::class, 'accesoriosAjustarStock'])->name('admin.accesorios.ajustar_stock');
+    Route::get('/accesorios/eliminar/{id}', [AdminController::class, 'accesoriosEliminar'])->name('admin.accesorios.eliminar');
+    Route::post('/accesorios/categorias/guardar', [AdminController::class, 'accesoriosCategoriaGuardar'])->name('admin.accesorios.categorias.guardar');
+    Route::post('/accesorios/mover-categoria', [AdminController::class, 'accesoriosMoverCategoria'])->name('admin.accesorios.mover_categoria');
+    Route::get('/accesorios/buscar-barcode', [AdminController::class, 'accesoriosBuscarBarcode'])->name('admin.accesorios.buscar_barcode');
+    Route::get('/accesorios/buscar-coincidencias', [AdminController::class, 'accesoriosBuscarCoincidencias'])->name('admin.accesorios.buscar_coincidencias');
+    Route::post('/accesorios/actualizar-precios-masivo', [AdminController::class, 'accesoriosActualizarPreciosMasivo'])->name('admin.accesorios.actualizar_precios_masivo');
+
 
     // Gestión y Seguimiento de Pedidos y Facturación FastAPI
     Route::get('/pedidos', [AdminController::class, 'pedidosIndex'])->name('admin.pedidos');

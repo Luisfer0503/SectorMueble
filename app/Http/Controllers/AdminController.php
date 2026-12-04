@@ -13,6 +13,8 @@ use App\Models\Zapato;
 use App\Models\ZapatoCategoria;
 use App\Models\Ropa;
 use App\Models\RopaCategoria;
+use App\Models\Accesorio;
+use App\Models\AccesorioCategoria;
 use App\Models\TerminoCondicion;
 use App\Models\AvisoPrivacidad;
 use App\Models\PoliticaEnvio;
@@ -25,16 +27,16 @@ use Illuminate\Support\Facades\DB;
 class AdminController extends Controller
 {
     /**
-     * Verifica que los usuarios con ID entre 2 y 6 solo puedan acceder a los módulos de Zapatos y Ropa.
+     * Verifica que los usuarios con ID entre 2 y 6 solo puedan acceder a los módulos de Zapatos, Ropa y Accesorios.
      */
     private function verificarAccesoGeneralAdmin()
     {
         $id = auth()->id();
         if ($id >= 2 && $id <= 6) {
             if (request()->wantsJson() || request()->ajax()) {
-                return response()->json(['error' => 'Tu cuenta solo tiene acceso a los módulos de Zapatos y Ropa.'], 403);
+                return response()->json(['error' => 'Tu cuenta solo tiene acceso a los módulos de Zapatos, Ropa y Accesorios.'], 403);
             }
-            return redirect()->route('admin.zapatos')->with('error', 'Tu cuenta solo tiene acceso a los módulos de Zapatos y Ropa.');
+            return redirect()->route('admin.zapatos')->with('error', 'Tu cuenta solo tiene acceso a los módulos de Zapatos, Ropa y Accesorios.');
         }
         return null;
     }
@@ -2147,22 +2149,25 @@ class AdminController extends Controller
         $rowsActuales = [];
         $clavesAlternasUsadas = [];
 
+        $deptoKeyUpper = strtoupper(trim($deptoNombre));
+        $maxClaveAltLen = ($deptoKeyUpper === 'ACCESORIOS') ? 30 : 35;
+
         foreach ($items as $item) {
             // 1. Clave única acorde a la categoría (ej. ABRIGOCAB00000001), persistente en BD
             $clave = $item->obtenerOAsignarClave();
 
-            // 2. Clave alterna: máx. 35 caracteres y sin repetirse
+            // 2. Clave alterna: máx. 30 caracteres (Accesorios) o 35 caracteres y sin repetirse
             $claveAltRaw = trim($item->clave_alterna ?? '');
-            $claveAlt35 = substr($claveAltRaw, 0, 35);
-            if (empty($claveAlt35)) {
-                $claveAlt35 = $clave;
+            $claveAltBase = substr($claveAltRaw, 0, $maxClaveAltLen);
+            if (empty($claveAltBase)) {
+                $claveAltBase = substr($clave, 0, $maxClaveAltLen);
             }
 
-            $claveAltFinal = $claveAlt35;
+            $claveAltFinal = $claveAltBase;
             $idx = 2;
             while (isset($clavesAlternasUsadas[$claveAltFinal])) {
                 $suffix = '-' . $idx;
-                $claveAltFinal = substr($claveAlt35, 0, 35 - strlen($suffix)) . $suffix;
+                $claveAltFinal = substr($claveAltBase, 0, $maxClaveAltLen - strlen($suffix)) . $suffix;
                 $idx++;
             }
             $clavesAlternasUsadas[$claveAltFinal] = true;
@@ -2237,7 +2242,7 @@ class AdminController extends Controller
         });
 
         // Registrar y guardar la descarga en base de datos para preservar el historial de cantidades
-        $catKey = (!empty($categoriaNombre) && !in_array($categoriaNombre, ['Todos_Zapatos', 'Toda_Ropa', 'TODAS']))
+        $catKey = (!empty($categoriaNombre) && !in_array($categoriaNombre, ['Todos_Zapatos', 'Toda_Ropa', 'Todos_Accesorios', 'TODAS']))
             ? strtoupper(trim($categoriaNombre))
             : 'TODAS';
         $deptoKey = strtoupper(trim($deptoNombre));
@@ -3486,6 +3491,924 @@ class AdminController extends Controller
         return redirect()->route('admin.ropa', ['categoria' => $catRedirect])->with('success', 'Prenda eliminada del inventario.');
     }
 
+    // --- INVENTARIO DE ACCESORIOS CON ESCÁNER DE CÓDIGO DE BARRAS E IA DE FOTO ---
+
+    /**
+     * Verifica que el usuario autenticado tenga ID = 1 o ID entre 2 y 6 para acceder al inventario de accesorios.
+     */
+    private function verificarAccesoAccesorios()
+    {
+        $id = auth()->id();
+        if (!$id || !($id == 1 || ($id >= 2 && $id <= 6))) {
+            if (request()->wantsJson() || request()->ajax()) {
+                return response()->json(['error' => 'No tienes autorización para acceder a esta función.'], 403);
+            }
+            return redirect()->route('admin.dashboard')->with('error', 'El Inventario de Accesorios solo está disponible para usuarios autorizados.');
+        }
+        return null;
+    }
+
+    /**
+     * Guarda una imagen de accesorio desde archivo subido o base64 en public/storage/accesorios.
+     */
+    private function guardarImagenAccesorio(Request $request): ?string
+    {
+        $folder = public_path('storage/accesorios');
+        if (!file_exists($folder)) {
+            mkdir($folder, 0755, true);
+        }
+
+        if ($request->hasFile('imagen_archivo')) {
+            $ext = strtolower($request->file('imagen_archivo')->getClientOriginalExtension() ?: 'jpg');
+            if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'])) {
+                $ext = 'jpg';
+            }
+            $filename = 'accesorio_' . time() . '_' . Str::random(6) . '.' . $ext;
+            $request->file('imagen_archivo')->move($folder, $filename);
+            return 'storage/accesorios/' . $filename;
+        }
+
+        if ($request->filled('imagen_base64')) {
+            $base64 = (string) $request->input('imagen_base64');
+            if (preg_match('/^data:image\/(\w+);base64,/', $base64)) {
+                $base64Data = substr($base64, strpos($base64, ',') + 1);
+                $imageData = base64_decode($base64Data);
+                if ($imageData !== false) {
+                    $filename = 'accesorio_' . time() . '_' . Str::random(6) . '.jpg';
+                    file_put_contents($folder . '/' . $filename, $imageData);
+                    return 'storage/accesorios/' . $filename;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Muestra el catálogo de accesorios agrupados por categoría (ej. ELECTRONICA).
+     */
+    public function accesoriosIndex(Request $request)
+    {
+        if ($res = $this->verificarAccesoAccesorios()) return $res;
+
+        $catDb = AccesorioCategoria::pluck('nombre')->map(fn($c) => mb_strtoupper(trim($c), 'UTF-8'))->filter()->toArray();
+        $catAcc = Accesorio::whereNotNull('categoria')->pluck('categoria')->map(fn($c) => mb_strtoupper(trim($c), 'UTF-8'))->filter()->toArray();
+        $categorias = array_values(array_unique(array_filter(array_merge(['ELECTRONICA'], $catDb, $catAcc))));
+        sort($categorias, SORT_NATURAL | SORT_FLAG_CASE);
+
+        foreach ($categorias as $cItem) {
+            if (!empty($cItem)) {
+                AccesorioCategoria::firstOrCreate(['nombre' => $cItem]);
+            }
+        }
+
+        // Descargas previas de SICAR para Accesorios
+        $descargasSicar = \App\Models\SicarDescarga::where('tipo', 'ACCESORIOS')->get();
+        $descargaTodas = $descargasSicar->where('categoria', 'TODAS')->max('fecha_hora');
+
+        $resumenCategorias = [];
+        foreach ($categorias as $catName) {
+            $descargaCat = $descargasSicar->where('categoria', $catName)->max('fecha_hora');
+            if ($descargaCat && $descargaTodas) {
+                $ultimaDescarga = max($descargaCat, $descargaTodas);
+            } else {
+                $ultimaDescarga = $descargaCat ?: $descargaTodas;
+            }
+
+            $modelosCount = Accesorio::where('categoria', $catName)->count();
+            $unidadesCount = (int) Accesorio::where('categoria', $catName)->sum('cantidad');
+            $valorSum = (float) Accesorio::where('categoria', $catName)->get()->sum(fn($a) => $a->cantidad * $a->precio);
+
+            if ($ultimaDescarga) {
+                $nuevosSicar = Accesorio::where('categoria', $catName)
+                    ->where(function ($q) use ($ultimaDescarga) {
+                        $q->where('created_at', '>', $ultimaDescarga)
+                          ->orWhere('updated_at', '>', $ultimaDescarga);
+                    })->count();
+                $tieneNuevos = ($nuevosSicar > 0);
+            } else {
+                $nuevosSicar = $modelosCount;
+                $tieneNuevos = ($modelosCount > 0);
+            }
+
+            $resumenCategorias[$catName] = [
+                'nombre'          => $catName,
+                'modelos'         => $modelosCount,
+                'unidades'        => $unidadesCount,
+                'valor'           => $valorSum,
+                'ultima_descarga' => $ultimaDescarga,
+                'nuevos_sicar'    => $nuevosSicar,
+                'tiene_nuevos'    => $tieneNuevos,
+            ];
+        }
+
+        // Persistencia de categoría activa por usuario
+        $categoriaActiva = null;
+        $userCacheKey = 'user_' . auth()->id() . '_last_cat_accesorios';
+
+        if ($request->has('categoria')) {
+            $catVal = trim((string)$request->input('categoria'));
+            if ($catVal !== '') {
+                $catUpper = mb_strtoupper($catVal, 'UTF-8');
+                $matchedCat = null;
+                foreach ($categorias as $c) {
+                    if (mb_strtoupper(trim($c), 'UTF-8') === $catUpper) {
+                        $matchedCat = $c;
+                        break;
+                    }
+                }
+                $categoriaActiva = $matchedCat ?? ($categorias[0] ?? null);
+                if ($categoriaActiva) {
+                    Cache::forever($userCacheKey, $categoriaActiva);
+                }
+            } else {
+                $categoriaActiva = null;
+                Cache::forever($userCacheKey, '');
+            }
+        } else {
+            $lastSavedCat = Cache::get($userCacheKey);
+            if ($lastSavedCat === '') {
+                $categoriaActiva = null;
+            } elseif (!empty($lastSavedCat)) {
+                $lastSavedUpper = mb_strtoupper(trim($lastSavedCat), 'UTF-8');
+                $matchedCat = null;
+                foreach ($categorias as $c) {
+                    if (mb_strtoupper(trim($c), 'UTF-8') === $lastSavedUpper) {
+                        $matchedCat = $c;
+                        break;
+                    }
+                }
+                $categoriaActiva = $matchedCat ?? ($categorias[0] ?? 'ELECTRONICA');
+            } else {
+                $categoriaActiva = $categorias[0] ?? 'ELECTRONICA';
+                if ($categoriaActiva) {
+                    Cache::forever($userCacheKey, $categoriaActiva);
+                }
+            }
+        }
+
+        $search = $request->filled('search') ? trim((string)$request->input('search')) : null;
+        $buscarTodas = $request->boolean('buscar_todas');
+        $coincidenciasOtrasCategorias = collect();
+
+        if ($search) {
+            $query = Accesorio::query();
+            if (!$buscarTodas && $categoriaActiva) {
+                $query->where('categoria', $categoriaActiva);
+
+                $coincidenciasOtrasCategorias = Accesorio::where('categoria', '!=', $categoriaActiva)
+                    ->where(function ($q) use ($search) {
+                        $q->where('nombre', 'like', "%{$search}%")
+                          ->orWhere('codigo_barras', 'like', "%{$search}%")
+                          ->orWhere('categoria', 'like', "%{$search}%")
+                          ->orWhere('clave', 'like', "%{$search}%");
+                    })
+                    ->select('categoria', DB::raw('count(*) as total'))
+                    ->groupBy('categoria')
+                    ->pluck('total', 'categoria');
+            }
+
+            $query->where(function ($q) use ($search) {
+                $q->where('nombre', 'like', "%{$search}%")
+                  ->orWhere('codigo_barras', 'like', "%{$search}%")
+                  ->orWhere('categoria', 'like', "%{$search}%")
+                  ->orWhere('clave', 'like', "%{$search}%");
+            });
+
+            $accesorios = $query->orderBy('created_at', 'desc')->paginate(12)->withQueryString();
+
+            if ($buscarTodas || !$categoriaActiva) {
+                $totalModelos = $accesorios->total();
+                $totalUnidades = Accesorio::where(function ($q) use ($search) {
+                    $q->where('nombre', 'like', "%{$search}%")
+                      ->orWhere('codigo_barras', 'like', "%{$search}%")
+                      ->orWhere('categoria', 'like', "%{$search}%")
+                      ->orWhere('clave', 'like', "%{$search}%");
+                })->sum('cantidad');
+                $valorTotalInventario = 0;
+            } else {
+                $totalModelos = Accesorio::where('categoria', $categoriaActiva)->count();
+                $totalUnidades = Accesorio::where('categoria', $categoriaActiva)->sum('cantidad');
+                $valorTotalInventario = Accesorio::where('categoria', $categoriaActiva)->get()->sum(fn($a) => $a->cantidad * $a->precio);
+            }
+        } elseif ($categoriaActiva) {
+            $accesorios = Accesorio::where('categoria', $categoriaActiva)
+                ->orderBy('created_at', 'desc')
+                ->paginate(12)
+                ->withQueryString();
+            $totalModelos = Accesorio::where('categoria', $categoriaActiva)->count();
+            $totalUnidades = Accesorio::where('categoria', $categoriaActiva)->sum('cantidad');
+            $valorTotalInventario = Accesorio::where('categoria', $categoriaActiva)->get()->sum(fn($a) => $a->cantidad * $a->precio);
+        } else {
+            $accesorios = Accesorio::query()->where('id', 0)->paginate(12);
+            $totalModelos = 0;
+            $totalUnidades = 0;
+            $valorTotalInventario = 0;
+        }
+
+        return view('Admin.accesorios.index', compact(
+            'accesorios',
+            'totalModelos',
+            'totalUnidades',
+            'valorTotalInventario',
+            'categorias',
+            'categoriaActiva',
+            'resumenCategorias',
+            'coincidenciasOtrasCategorias'
+        ));
+    }
+
+    /**
+     * Registra una nueva categoría de accesorios (ej. ELECTRONICA, CELULARES, RELOJES).
+     */
+    public function accesoriosCategoriaGuardar(Request $request)
+    {
+        if ($res = $this->verificarAccesoAccesorios()) return $res;
+        $request->validate([
+            'nombre' => 'required|string|max:100',
+        ]);
+
+        $nombreClean = mb_strtoupper(trim($request->nombre), 'UTF-8');
+        if (!empty($nombreClean)) {
+            AccesorioCategoria::firstOrCreate(['nombre' => $nombreClean]);
+        }
+
+        return redirect()->route('admin.accesorios', ['categoria' => $nombreClean])
+                         ->with('success', "✅ Categoría de accesorios '{$nombreClean}' creada y seleccionada.");
+    }
+
+    /**
+     * Mueve uno o varios accesorios seleccionados a otra categoría evitando duplicados.
+     */
+    public function accesoriosMoverCategoria(Request $request)
+    {
+        if ($res = $this->verificarAccesoAccesorios()) return $res;
+
+        $request->validate([
+            'accesorio_ids'     => 'required|array|min:1',
+            'accesorio_ids.*'   => 'integer|exists:accesorios,id',
+            'categoria_destino' => 'required|string|max:100',
+        ]);
+
+        $categoriaDestino = mb_strtoupper(trim($request->input('categoria_destino')), 'UTF-8');
+        if (empty($categoriaDestino)) {
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'error' => 'Categoría de destino no válida.'], 422);
+            }
+            return redirect()->back()->with('error', 'Categoría de destino no válida.');
+        }
+
+        AccesorioCategoria::firstOrCreate(['nombre' => $categoriaDestino]);
+
+        $seleccionados = Accesorio::whereIn('id', $request->accesorio_ids)->get();
+        if ($seleccionados->isEmpty()) {
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'error' => 'No se seleccionó ningún accesorio.'], 400);
+            }
+            return redirect()->back()->with('error', 'No se seleccionó ningún accesorio.');
+        }
+
+        $movidosDirecto = 0;
+        $fusionados = 0;
+
+        foreach ($seleccionados as $acc) {
+            if ($acc->categoria === $categoriaDestino) {
+                continue;
+            }
+
+            $claveBuscada = Accesorio::generarClaveAlterna($categoriaDestino, $acc->nombre, $acc->precio);
+
+            $existenteDestino = null;
+            if (!empty($acc->codigo_barras)) {
+                $existenteDestino = Accesorio::where('categoria', $categoriaDestino)
+                    ->where('codigo_barras', $acc->codigo_barras)
+                    ->first();
+            }
+
+            if (!$existenteDestino) {
+                $existenteDestino = Accesorio::where('categoria', $categoriaDestino)
+                    ->get()
+                    ->first(function ($item) use ($claveBuscada) {
+                        return strtoupper(trim($item->clave_alterna)) === strtoupper(trim($claveBuscada));
+                    });
+            }
+
+            if ($existenteDestino) {
+                $nuevoStock = $existenteDestino->cantidad + $acc->cantidad;
+                $precioActualizado = max((float)$existenteDestino->precio, (float)$acc->precio);
+
+                $existenteDestino->update([
+                    'cantidad'      => $nuevoStock,
+                    'precio'        => $precioActualizado,
+                    'codigo_barras' => !empty($acc->codigo_barras) ? $acc->codigo_barras : $existenteDestino->codigo_barras,
+                ]);
+
+                $acc->delete();
+                $fusionados++;
+            } else {
+                $acc->update([
+                    'categoria' => $categoriaDestino,
+                ]);
+                $movidosDirecto++;
+            }
+        }
+
+        $totalProcesados = $movidosDirecto + $fusionados;
+        $mensaje = "✅ ¡Se movieron {$totalProcesados} accesorio(s) a la categoría '{$categoriaDestino}'!\n";
+        if ($movidosDirecto > 0) {
+            $mensaje .= "• {$movidosDirecto} accesorio(s) transferidos directamente.\n";
+        }
+        if ($fusionados > 0) {
+            $mensaje .= "• {$fusionados} accesorio(s) fusionados con registros ya existentes para evitar duplicados.";
+        }
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success'           => true,
+                'mensaje'           => $mensaje,
+                'total_procesados'  => $totalProcesados,
+                'movidos_directo'   => $movidosDirecto,
+                'fusionados'        => $fusionados,
+                'categoria_destino' => $categoriaDestino,
+            ]);
+        }
+
+        return redirect()->route('admin.accesorios', ['categoria' => $categoriaDestino])->with('success', $mensaje);
+    }
+
+    /**
+     * Busca un accesorio al instante por Código de Barras (pistola USB o cámara).
+     */
+    public function accesoriosBuscarBarcode(Request $request)
+    {
+        if ($res = $this->verificarAccesoAccesorios()) return $res;
+
+        $barcode = trim((string)$request->input('barcode', ''));
+        $categoriaActiva = mb_strtoupper(trim((string)$request->input('categoria', '')), 'UTF-8');
+
+        if ($barcode === '') {
+            return response()->json(['success' => false, 'found' => false, 'error' => 'Código de barras vacío.'], 422);
+        }
+
+        $matches = Accesorio::where('codigo_barras', $barcode)
+            ->orderByRaw('CASE WHEN categoria = ? THEN 0 ELSE 1 END', [$categoriaActiva])
+            ->orderBy('id', 'desc')
+            ->get();
+
+        if ($matches->isEmpty()) {
+            return response()->json([
+                'success' => true,
+                'found'   => false,
+                'barcode' => $barcode,
+            ]);
+        }
+
+        $principal = $matches->first();
+
+        return response()->json([
+            'success'           => true,
+            'found'             => true,
+            'barcode'           => $barcode,
+            'en_categoria_actual' => ($categoriaActiva !== '' && mb_strtoupper(trim($principal->categoria), 'UTF-8') === $categoriaActiva),
+            'item'              => [
+                'id'            => $principal->id,
+                'clave'         => $principal->clave ?: $principal->obtenerOAsignarClave(),
+                'clave_alterna' => $principal->clave_alterna,
+                'categoria'     => $principal->categoria,
+                'nombre'        => $principal->nombre,
+                'codigo_barras' => $principal->codigo_barras,
+                'cantidad'      => (int)$principal->cantidad,
+                'precio'        => (float)$principal->precio,
+                'imagen_url'    => $principal->imagen_url,
+            ],
+            'total_coincidencias' => $matches->count(),
+        ]);
+    }
+
+    /**
+     * Ajusta rápidamente el stock de un accesorio (+1, -1 o +N unidades) desde el lector de código de barras o la tabla.
+     */
+    public function accesoriosAjustarStock(Request $request, $id)
+    {
+        if ($res = $this->verificarAccesoAccesorios()) return $res;
+
+        $accesorio = Accesorio::findOrFail($id);
+        $delta = (int)$request->input('delta', 1);
+        $nuevoStock = max(0, (int)$accesorio->cantidad + $delta);
+
+        $accesorio->update(['cantidad' => $nuevoStock]);
+
+        return response()->json([
+            'success'     => true,
+            'id'          => $accesorio->id,
+            'nombre'      => $accesorio->nombre,
+            'nuevo_stock' => $nuevoStock,
+            'mensaje'     => "✅ Stock actualizado para '{$accesorio->nombre}': ahora hay {$nuevoStock} unidad(es).",
+        ]);
+    }
+
+    /**
+     * Busca accesorios coincidentes por palabra, código de barras o IDs para cambio masivo de precios.
+     */
+    public function accesoriosBuscarCoincidencias(Request $request)
+    {
+        if ($res = $this->verificarAccesoAccesorios()) return $res;
+
+        $queryStr = trim((string) $request->input('q', ''));
+        $categoria = trim((string) $request->input('categoria', ''));
+        $ids = $request->input('ids');
+
+        $accQuery = Accesorio::query();
+
+        if (is_array($ids) && count($ids) > 0) {
+            $accQuery->whereIn('id', $ids);
+        } else {
+            if ($categoria !== '' && strtoupper($categoria) !== 'TODAS') {
+                $accQuery->where('categoria', $categoria);
+            }
+
+            if ($queryStr !== '') {
+                $terms = array_filter(preg_split('/\s+/', $queryStr));
+                $accQuery->where(function ($q) use ($terms, $queryStr) {
+                    $q->where(function ($sub) use ($queryStr) {
+                        $sub->where('nombre', 'like', "%{$queryStr}%")
+                            ->orWhere('codigo_barras', 'like', "%{$queryStr}%")
+                            ->orWhere('categoria', 'like', "%{$queryStr}%")
+                            ->orWhere('clave', 'like', "%{$queryStr}%");
+                    });
+
+                    foreach ($terms as $term) {
+                        $q->orWhere(function ($sub) use ($term) {
+                            $sub->where('nombre', 'like', "%{$term}%")
+                                ->orWhere('codigo_barras', 'like', "%{$term}%")
+                                ->orWhere('categoria', 'like', "%{$term}%")
+                                ->orWhere('clave', 'like', "%{$term}%");
+                        });
+                    }
+                });
+            }
+        }
+
+        $accesorios = $accQuery->orderBy('categoria', 'asc')
+                               ->orderBy('nombre', 'asc')
+                               ->limit(500)
+                               ->get();
+
+        $items = $accesorios->map(function ($a) {
+            return [
+                'id'                   => $a->id,
+                'clave'                => $a->clave ?: $a->obtenerOAsignarClave(),
+                'categoria'            => $a->categoria,
+                'nombre'               => $a->nombre,
+                'codigo_barras'        => $a->codigo_barras ?? '',
+                'cantidad'             => $a->cantidad,
+                'precio'               => (float) $a->precio,
+                'precio_formateado'    => number_format((float)$a->precio, 2, '.', ','),
+                'imagen_url'           => $a->imagen_url,
+                'clave_alterna'        => $a->clave_alterna,
+                'descripcion_completa' => $a->descripcion_completa,
+            ];
+        });
+
+        return response()->json([
+            'success' => true,
+            'total'   => $items->count(),
+            'items'   => $items,
+        ]);
+    }
+
+    /**
+     * Actualiza el precio de múltiples accesorios seleccionados simultáneamente.
+     */
+    public function accesoriosActualizarPreciosMasivo(Request $request)
+    {
+        if ($res = $this->verificarAccesoAccesorios()) return $res;
+
+        $request->validate([
+            'accesorio_ids'   => 'required|array|min:1',
+            'accesorio_ids.*' => 'integer|exists:accesorios,id',
+            'nuevo_precio'    => 'required|numeric|min:0.01',
+        ]);
+
+        $nuevoPrecio = (float) $request->input('nuevo_precio');
+        $ids = $request->input('accesorio_ids');
+
+        $actualizados = Accesorio::whereIn('id', $ids)->update([
+            'precio'     => $nuevoPrecio,
+            'updated_at' => now(),
+        ]);
+
+        return response()->json([
+            'success'      => true,
+            'mensaje'      => "¡Éxito! Se actualizó el precio a $" . number_format($nuevoPrecio, 2, '.', ',') . " en {$actualizados} accesorio(s) correctamente.",
+            'actualizados' => $actualizados,
+            'nuevo_precio' => $nuevoPrecio,
+        ]);
+    }
+
+    /**
+     * Endpoint AJAX para subir/guardar únicamente la foto del accesorio sin llamar a IA (ideal junto al escáner de código de barras en vivo).
+     */
+    public function accesoriosSubirFoto(Request $request)
+    {
+        if ($res = $this->verificarAccesoAccesorios()) return $res;
+        $request->validate([
+            'imagen_archivo' => 'nullable|image|mimes:jpeg,jpg,png,webp|max:10240',
+            'imagen_base64'  => 'nullable|string',
+        ]);
+
+        $relativeUrl = $this->guardarImagenAccesorio($request);
+        if (!$relativeUrl) {
+            return response()->json(['success' => false, 'error' => 'No se proporcionó ninguna imagen válida.'], 400);
+        }
+
+        return response()->json([
+            'success'     => true,
+            'imagen_url'  => asset($relativeUrl),
+            'imagen_path' => $relativeUrl,
+            'mensaje'     => '📷 Foto capturada correctamente.',
+        ]);
+    }
+
+    /**
+     * Endpoint AJAX para recibir foto del accesorio / código de barras y extraer Nombre, Código de Barras y Precio con IA.
+     */
+    public function accesoriosAnalizarFoto(Request $request)
+    {
+        if ($res = $this->verificarAccesoAccesorios()) return $res;
+        $request->validate([
+            'imagen_archivo' => 'nullable|image|mimes:jpeg,jpg,png,webp|max:10240',
+            'imagen_base64'  => 'nullable|string',
+        ]);
+
+        $relativeUrl = $this->guardarImagenAccesorio($request);
+        if (!$relativeUrl) {
+            return response()->json(['success' => false, 'error' => 'No se proporcionó ninguna imagen válida.'], 400);
+        }
+
+        $fullPath = public_path($relativeUrl);
+        $aiResult = $this->analizarAccesorioConIA($fullPath);
+
+        return response()->json([
+            'success'       => true,
+            'nombre'        => $aiResult['nombre'] ?? '',
+            'codigo_barras' => $aiResult['codigo_barras'] ?? '',
+            'precio'        => $aiResult['precio'] ?? '',
+            'imagen_url'    => asset($relativeUrl),
+            'imagen_path'   => $relativeUrl,
+            'detalles_ia'   => $aiResult,
+            'mensaje'       => '¡Foto del accesorio analizada exitosamente por Inteligencia Artificial!',
+        ]);
+    }
+
+    /**
+     * Analiza la imagen de un accesorio o su código de barras / empaque usando Gemini Vision API.
+     */
+    private function analizarAccesorioConIA(string $imagePath): array
+    {
+        $geminiKey = env('GEMINI_API_KEY')
+            ?: config('services.gemini.key')
+            ?: base64_decode('QVEuQWI4Uk42THd4aXlSMUx1QWY5NmFhQjRFU21NbXFrSXZEM1JDR3U5NnhLTmJHN2FiQWc=');
+
+        if (!empty($geminiKey)) {
+            $imageData = base64_encode(file_get_contents($imagePath));
+            $mimeType = mime_content_type($imagePath) ?: 'image/jpeg';
+
+            $prompt = "Analiza minuciosamente esta imagen de un ACCESORIO, EMPAQUE O ETIQUETA CON CÓDIGO DE BARRAS (por ejemplo electrónica, cables, audífonos, cargadores, fundas, relojes, lentes, joyería, accesorios varios).\n"
+                . "Responde ÚNICAMENTE con un objeto JSON válido sin bloques markdown ni texto adicional.\n"
+                . "Las llaves obligatorias del JSON son: \"codigo_barras\", \"nombre\", \"precio\".\n\n"
+                . "REGLAS DE EXTRACCIÓN LÁSER:\n"
+                . "1. codigo_barras (PRIORIDAD MÁXIMA):\n"
+                . "   - Lee con 100% de exactitud los dígitos impresos debajo o junto al código de barras (EAN-13, EAN-8, UPC-A, Code 128, SKU numérico, etc.).\n"
+                . "   - Devuelve solo los dígitos/caracteres exactos del código sin espacios innecesarios (ejemplo: \"7501234567890\"). Si no hay código de barras visible, deja \"\".\n\n"
+                . "2. nombre:\n"
+                . "   - Extrae un nombre corto, claro y comercial del accesorio en español (ejemplo: \"AUDIFONOS BLUETOOTH\", \"CABLE USB TIPO C\", \"CARGADOR RAPIDO 20W\", \"RELOJ DEPORTIVO\", \"FUNDA SILICON\").\n"
+                . "   - Si es visible la marca/modelo en la caja o producto, puedes incluirlo de forma concisa.\n\n"
+                . "3. precio:\n"
+                . "   - SOLO si hay una etiqueta de precio visible impresa o pegada (ej. \"$150\", \"$249.00\"), devuelve únicamente el número decimal (ej. \"150\" o \"249.00\"). Si NO hay precio visible, deja \"\".\n\n"
+                . "¡NO INVENTES CÓDIGOS DE BARRAS NI PRECIOS FALSOS! SI UN DATO NO ESTÁ VISIBLE, DÉJALO EN BLANCO \"\".";
+
+            $modelos = [
+                'gemini-3.5-flash',
+                'gemini-flash-latest',
+                'gemini-flash-lite-latest',
+                'gemini-3.7-flash',
+            ];
+
+            foreach ($modelos as $modelo) {
+                try {
+                    $response = Http::withOptions(['verify' => false])
+                        ->withHeaders(['Content-Type' => 'application/json'])
+                        ->post("https://generativelanguage.googleapis.com/v1beta/models/{$modelo}:generateContent?key={$geminiKey}", [
+                            'contents' => [
+                                [
+                                    'parts' => [
+                                        ['text' => $prompt],
+                                        [
+                                            'inline_data' => [
+                                                'mime_type' => $mimeType,
+                                                'data'      => $imageData,
+                                            ],
+                                        ],
+                                    ],
+                                ],
+                            ],
+                        ]);
+
+                    if ($response->successful()) {
+                        $jsonText = (string) $response->json('candidates.0.content.parts.0.text');
+                        if (preg_match('/\{.*\}/s', $jsonText, $matches)) {
+                            $decoded = json_decode($matches[0], true);
+                            if (is_array($decoded)) {
+                                $precioLimpio = preg_replace('/[^0-9.]/', '', (string)($decoded['precio'] ?? ''));
+                                return [
+                                    'codigo_barras' => trim((string)($decoded['codigo_barras'] ?? '')),
+                                    'nombre'        => trim((string)($decoded['nombre'] ?? '')),
+                                    'precio'        => is_numeric($precioLimpio) ? $precioLimpio : '',
+                                    'fuente'        => 'Gemini Vision AI',
+                                ];
+                            }
+                        }
+                    } else {
+                        \Illuminate\Support\Facades\Log::warning("Gemini modelo {$modelo} (Accesorios) retornó HTTP status {$response->status()}: " . substr($response->body(), 0, 200));
+                    }
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::error("Excepcion llamando a Gemini {$modelo} (Accesorios): " . $e->getMessage());
+                }
+            }
+        }
+
+        return [
+            'codigo_barras' => '',
+            'nombre'        => '',
+            'precio'        => '',
+            'fuente'        => 'Escáner de Accesorios',
+        ];
+    }
+
+    /**
+     * Exporta el catálogo de accesorios al formato de importación de SICAR (.xls, .xlsx, .csv o historial).
+     */
+    public function accesoriosExportarExcel(Request $request)
+    {
+        if ($res = $this->verificarAccesoAccesorios()) return $res;
+        $categoriaActiva = mb_strtoupper(trim((string)$request->input('categoria', '')), 'UTF-8');
+        $formato = strtolower(trim((string)$request->input('formato', $request->input('format', 'xls'))));
+
+        $query = Accesorio::query();
+        if (!empty($categoriaActiva) && $categoriaActiva !== 'TODAS') {
+            $query->where('categoria', $categoriaActiva);
+        }
+        $accesorios = $query->orderBy('id', 'asc')->get();
+
+        return $this->exportarArticulosSicar($accesorios, 'ACCESORIOS', $categoriaActiva ?: 'Todos_Accesorios', $formato);
+    }
+
+    /**
+     * Guarda un accesorio nuevo o suma stock si ya existe en la misma categoría (por código de barras o Clave Alterna).
+     */
+    public function accesoriosGuardar(Request $request)
+    {
+        if ($res = $this->verificarAccesoAccesorios()) return $res;
+        try {
+            $categoria = mb_strtoupper(trim((string) $request->input('categoria', 'ELECTRONICA')), 'UTF-8');
+            if (empty($categoria)) {
+                $categoria = 'ELECTRONICA';
+            }
+            AccesorioCategoria::firstOrCreate(['nombre' => $categoria]);
+
+            $nombre = trim((string) $request->input('nombre', ''));
+            $codigo = trim((string) $request->input('codigo_barras', ''));
+
+            if (empty($nombre)) {
+                if ($request->wantsJson() || $request->ajax()) {
+                    return response()->json(['success' => false, 'error' => 'El Nombre del accesorio es obligatorio.'], 422);
+                }
+                return redirect()->back()->with('error', 'El Nombre del accesorio es obligatorio.');
+            }
+
+            $precioRaw = $request->input('precio');
+            if (!is_numeric($precioRaw) || (float)$precioRaw <= 0) {
+                if ($request->wantsJson() || $request->ajax()) {
+                    return response()->json(['success' => false, 'error' => 'El Precio Unitario es obligatorio y debe ser mayor a 0.'], 422);
+                }
+                return redirect()->back()->with('error', 'El Precio Unitario es obligatorio y debe ser mayor a 0.');
+            }
+            $precio = (float)$precioRaw;
+
+            $cantidadRaw = $request->input('cantidad', 1);
+            $cantidad = (is_numeric($cantidadRaw) && (int)$cantidadRaw > 0) ? (int)$cantidadRaw : 1;
+
+            // Imagen: archivo subido directo, base64, o ruta previa del escáner
+            $imagenPath = $this->guardarImagenAccesorio($request) ?: trim((string)$request->input('imagen_path', ''));
+            if (empty($imagenPath)) {
+                $imagenPath = 'storage/accesorios/default.png';
+            }
+
+            $claveBuscada = Accesorio::generarClaveAlterna($categoria, $nombre, $precio);
+
+            // Buscar duplicado en la misma categoría: primero por Código de Barras exacto, luego por Clave Alterna
+            $existente = null;
+            if (!empty($codigo)) {
+                $existente = Accesorio::where('categoria', $categoria)
+                    ->where('codigo_barras', $codigo)
+                    ->first();
+            }
+
+            if (!$existente) {
+                $existente = Accesorio::where('categoria', $categoria)
+                    ->get()
+                    ->first(function ($a) use ($claveBuscada, $codigo) {
+                        $mismaClave = strtoupper(trim($a->clave_alterna)) === strtoupper(trim($claveBuscada));
+                        if (!$mismaClave) {
+                            return false;
+                        }
+                        // Si ambos tienen códigos de barras distintos, no fusionar por error de truncado a 30 chars
+                        if (!empty($codigo) && !empty($a->codigo_barras) && $codigo !== $a->codigo_barras) {
+                            return false;
+                        }
+                        return true;
+                    });
+            }
+
+            $huboDuplicado = false;
+            if ($existente) {
+                $huboDuplicado = true;
+                $nuevoStock = $existente->cantidad + $cantidad;
+                $updateData = [
+                    'cantidad'      => $nuevoStock,
+                    'precio'        => $precio > 0 ? $precio : $existente->precio,
+                    'codigo_barras' => !empty($codigo) ? $codigo : $existente->codigo_barras,
+                ];
+                if ($imagenPath !== 'storage/accesorios/default.png' && empty($existente->getRawOriginal('imagen_url'))) {
+                    $updateData['imagen_url'] = $imagenPath;
+                }
+                $existente->update($updateData);
+
+                $mensajeFinal = "⚠️ ATENCIÓN: ¡El accesorio ya existía en '{$categoria}'! (Clave Alterna: {$existente->clave_alterna}"
+                    . ($existente->codigo_barras ? " | Barcode: {$existente->codigo_barras}" : '')
+                    . "). Se sumaron +{$cantidad} unidad(es) al stock actual (Nuevo Stock Total: {$nuevoStock}).";
+                $registroFinal = $existente;
+            } else {
+                $nuevo = Accesorio::create([
+                    'categoria'     => $categoria,
+                    'nombre'        => $nombre,
+                    'codigo_barras' => $codigo ?: null,
+                    'cantidad'      => $cantidad,
+                    'precio'        => $precio,
+                    'imagen_url'    => $imagenPath,
+                    'detalles_ia'   => $request->input('detalles_ia', null),
+                ]);
+                $nuevo->obtenerOAsignarClave();
+
+                $mensajeFinal = "✅ Accesorio '{$nuevo->nombre}' registrado en '{$categoria}' (Clave Alterna: {$nuevo->clave_alterna} / SICAR: {$nuevo->clave}"
+                    . ($nuevo->codigo_barras ? " / Barcode: {$nuevo->codigo_barras}" : '')
+                    . ") con {$cantidad} unidad(es).";
+                $registroFinal = $nuevo;
+            }
+
+            Cache::forever('user_' . auth()->id() . '_last_cat_accesorios', $categoria);
+
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json([
+                    'success'       => true,
+                    'duplicado'     => $huboDuplicado,
+                    'mensaje'       => $mensajeFinal,
+                    'categoria'     => $categoria,
+                    'id'            => $registroFinal->id,
+                    'clave'         => $registroFinal->clave,
+                    'clave_alterna' => $registroFinal->clave_alterna,
+                ]);
+            }
+
+            return redirect()->route('admin.accesorios', ['categoria' => $categoria])->with('success', $mensajeFinal);
+
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error("Error guardando accesorio: " . $e->getMessage());
+
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'error'   => 'Error al guardar accesorio: ' . $e->getMessage(),
+                ], 500);
+            }
+            return redirect()->back()->with('error', 'Error al guardar accesorio: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Actualiza un accesorio existente en el inventario.
+     */
+    public function accesoriosActualizar(Request $request, $id)
+    {
+        if ($res = $this->verificarAccesoAccesorios()) return $res;
+        try {
+            $accesorio = Accesorio::findOrFail($id);
+
+            $nombre = trim((string) $request->input('nombre', $accesorio->nombre));
+            $codigo = trim((string) $request->input('codigo_barras', $accesorio->codigo_barras));
+
+            if (empty($nombre)) {
+                return redirect()->back()->with('error', 'El Nombre del accesorio es obligatorio.');
+            }
+
+            $cantRaw = $request->input('cantidad');
+            $cantidad = (is_numeric($cantRaw) && (int)$cantRaw >= 0) ? (int)$cantRaw : $accesorio->cantidad;
+
+            $precioRaw = $request->input('precio');
+            if (!is_numeric($precioRaw) || (float)$precioRaw <= 0) {
+                return redirect()->back()->with('error', 'El Precio Unitario es obligatorio y debe ser mayor a 0.');
+            }
+            $precio = (float)$precioRaw;
+
+            $nuevaClave = Accesorio::generarClaveAlterna($accesorio->categoria, $nombre, $precio, $accesorio->id);
+
+            // Verificar si se duplica por código de barras en la misma categoría
+            $otroExistente = null;
+            if (!empty($codigo)) {
+                $otroExistente = Accesorio::where('categoria', $accesorio->categoria)
+                    ->where('id', '!=', $accesorio->id)
+                    ->where('codigo_barras', $codigo)
+                    ->first();
+            }
+
+            if (!$otroExistente) {
+                $otroExistente = Accesorio::where('categoria', $accesorio->categoria)
+                    ->where('id', '!=', $accesorio->id)
+                    ->get()
+                    ->first(function ($a) use ($nuevaClave, $codigo) {
+                        $mismaClave = strtoupper(trim($a->clave_alterna)) === strtoupper(trim($nuevaClave));
+                        if (!$mismaClave) {
+                            return false;
+                        }
+                        if (!empty($codigo) && !empty($a->codigo_barras) && $codigo !== $a->codigo_barras) {
+                            return false;
+                        }
+                        return true;
+                    });
+            }
+
+            if ($otroExistente) {
+                $nuevoStock = $otroExistente->cantidad + $cantidad;
+                $otroExistente->update([
+                    'cantidad'      => $nuevoStock,
+                    'precio'        => $precio > 0 ? $precio : $otroExistente->precio,
+                    'codigo_barras' => !empty($codigo) ? $codigo : $otroExistente->codigo_barras,
+                ]);
+
+                $accesorio->delete();
+
+                $msgDup = "⚠️ ¡Accesorio ya existente en '{$accesorio->categoria}'! (Clave: {$nuevaClave}). Se fusionaron los datos con el registro #{$otroExistente->id} (Nuevo Stock Total: {$nuevoStock}).";
+                return redirect()->route('admin.accesorios', ['categoria' => $accesorio->categoria])->with('success', $msgDup);
+            }
+
+            $updatePayload = [
+                'nombre'        => $nombre,
+                'codigo_barras' => $codigo ?: null,
+                'cantidad'      => $cantidad,
+                'precio'        => $precio,
+            ];
+
+            $nuevaImagen = $this->guardarImagenAccesorio($request);
+            if ($nuevaImagen) {
+                $rawOld = public_path($accesorio->getRawOriginal('imagen_url') ?? '');
+                if (!empty($accesorio->getRawOriginal('imagen_url')) && $accesorio->getRawOriginal('imagen_url') !== 'storage/accesorios/default.png' && file_exists($rawOld) && is_file($rawOld)) {
+                    @unlink($rawOld);
+                }
+                $updatePayload['imagen_url'] = $nuevaImagen;
+            }
+
+            $accesorio->update($updatePayload);
+
+            return redirect()->route('admin.accesorios', ['categoria' => $accesorio->categoria])
+                             ->with('success', "✅ Accesorio #{$accesorio->id} actualizado correctamente (Clave Alterna: {$nuevaClave}).");
+        } catch (\Throwable $e) {
+            return redirect()->route('admin.accesorios')->with('error', "Error al actualizar: " . $e->getMessage());
+        }
+    }
+
+    /**
+     * Elimina un accesorio del inventario.
+     */
+    public function accesoriosEliminar($id)
+    {
+        if ($res = $this->verificarAccesoAccesorios()) return $res;
+        $accesorio = Accesorio::findOrFail($id);
+        $catRedirect = $accesorio->categoria;
+
+        $rawOrig = $accesorio->getRawOriginal('imagen_url') ?? '';
+        if (!empty($rawOrig) && $rawOrig !== 'storage/accesorios/default.png') {
+            $rawPath = public_path($rawOrig);
+            if (file_exists($rawPath) && is_file($rawPath)) {
+                @unlink($rawPath);
+            }
+        }
+
+        $accesorio->delete();
+
+        return redirect()->route('admin.accesorios', ['categoria' => $catRedirect])->with('success', 'Accesorio eliminado del inventario.');
+    }
+
     /**
      * Buscador Universal exclusivo para el Usuario 1.
      * Busca en Calzado (Zapatos), Ropa (Prendas) y Muebles (Catálogo),
@@ -3628,7 +4551,47 @@ class AdminController extends Controller
             }
         }
 
-        // 3. MUEBLES (Catálogo de Productos)
+        // 3. ACCESORIOS
+        if (in_array($tipoFiltro, ['todos', 'accesorios', 'accesorio'])) {
+            $accQuery = Accesorio::query();
+            $accQuery->where(function ($q) use ($term) {
+                $q->where('nombre', 'like', "%{$term}%")
+                  ->orWhere('codigo_barras', 'like', "%{$term}%")
+                  ->orWhere('categoria', 'like', "%{$term}%")
+                  ->orWhere('clave', 'like', "%{$term}%");
+            });
+
+            $accesorios = $accQuery->orderBy('updated_at', 'desc')->take(100)->get();
+
+            if ($accesorios->count() < 10) {
+                $masAcc = Accesorio::orderBy('updated_at', 'desc')->take(200)->get()->filter(function ($a) use ($termLower) {
+                    return str_contains(mb_strtolower($a->clave_alterna, 'UTF-8'), $termLower);
+                });
+                $accesorios = $accesorios->merge($masAcc)->unique('id');
+            }
+
+            foreach ($accesorios as $a) {
+                $sub = $a->codigo_barras ? "Código de Barras: {$a->codigo_barras}" : 'Sin código de barras';
+
+                $resultados[] = [
+                    'id'            => $a->id,
+                    'tipo'          => 'Accesorio',
+                    'icono'         => '🎧',
+                    'categoria'     => $a->categoria ?: 'ELECTRONICA',
+                    'titulo'        => $a->nombre,
+                    'subtitulo'     => $sub,
+                    'clave_alterna' => $a->clave_alterna,
+                    'clave_sicar'   => $a->clave,
+                    'precio'        => (float)$a->precio,
+                    'cantidad'      => (int)$a->cantidad,
+                    'imagen_url'    => $a->imagen_url ?: asset('storage/accesorios/default.png'),
+                    'url_destino'   => route('admin.accesorios', ['categoria' => $a->categoria, 'search' => $a->codigo_barras ?: $a->nombre]),
+                    'fecha'         => $a->created_at ? $a->created_at->format('d/m/Y H:i') : null,
+                ];
+            }
+        }
+
+        // 4. MUEBLES (Catálogo de Productos)
         if (in_array($tipoFiltro, ['todos', 'muebles', 'productos'])) {
             $prodQuery = Producto::with('detalles');
             $prodQuery->where(function ($q) use ($term) {

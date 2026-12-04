@@ -30,12 +30,15 @@
             </div>
 
             <!-- Accesos rápidos a los módulos -->
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <a href="{{ route('admin.ropa') }}" class="px-3.5 py-2 bg-purple-900/60 hover:bg-purple-800 text-purple-200 text-xs font-bold rounded-xl border border-purple-700/60 transition-all flex items-center space-x-1.5">
                     <span>👕 Ver Ropa</span>
                 </a>
                 <a href="{{ route('admin.zapatos') }}" class="px-3.5 py-2 bg-purple-900/60 hover:bg-purple-800 text-purple-200 text-xs font-bold rounded-xl border border-purple-700/60 transition-all flex items-center space-x-1.5">
                     <span>👟 Ver Calzado</span>
+                </a>
+                <a href="{{ route('admin.accesorios') }}" class="px-3.5 py-2 bg-purple-900/60 hover:bg-purple-800 text-purple-200 text-xs font-bold rounded-xl border border-purple-700/60 transition-all flex items-center space-x-1.5">
+                    <span>🎧 Ver Accesorios</span>
                 </a>
                 <a href="{{ route('admin.productos') }}" class="px-3.5 py-2 bg-purple-900/60 hover:bg-purple-800 text-purple-200 text-xs font-bold rounded-xl border border-purple-700/60 transition-all flex items-center space-x-1.5">
                     <span>🛋️ Ver Muebles</span>
@@ -82,6 +85,11 @@
                         <a href="{{ route('admin.buscador_universal', ['q' => $query, 'tipo' => 'ropa']) }}" 
                            class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ $tipoFiltro === 'ropa' ? 'bg-purple-950 text-purple-200 ring-2 ring-purple-700' : 'bg-slate-100 hover:bg-slate-200 text-slate-700' }}">
                             👕 Solo Ropa
+                        </a>
+
+                        <a href="{{ route('admin.buscador_universal', ['q' => $query, 'tipo' => 'accesorios']) }}" 
+                           class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ $tipoFiltro === 'accesorios' ? 'bg-purple-950 text-purple-200 ring-2 ring-purple-700' : 'bg-slate-100 hover:bg-slate-200 text-slate-700' }}">
+                            🎧 Solo Accesorios
                         </a>
 
                         <a href="{{ route('admin.buscador_universal', ['q' => $query, 'tipo' => 'muebles']) }}" 

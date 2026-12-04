@@ -8,12 +8,32 @@
     @php
         $bannerSlides = [
             [
-                'imagen' => asset('promodic.jpg'),
+                'imagen' => asset('bannerdic1.jpg'),
                 'alt' => 'Hasta 30% de descuento en productos seleccionados y 12 MSI',
                 'link' => route('catalogo'),
             ],
             [
-                'imagen' => asset('promodic.jpg'),
+                'imagen' => asset('bannerdic2.jpg'),
+                'alt' => 'Hasta 30% de descuento en todos los productos y 12 MSI',
+                'link' => route('catalogo'),
+            ],
+            [
+                'imagen' => asset('bannerdic3.jpg'),
+                'alt' => 'Hasta 30% de descuento en todos los productos y 12 MSI',
+                'link' => route('catalogo'),
+            ],
+            [
+                'imagen' => asset('bannerdic4.jpg'),
+                'alt' => 'Hasta 30% de descuento en todos los productos y 12 MSI',
+                'link' => route('catalogo'),
+            ],
+            [
+                'imagen' => asset('bannerdic5.jpg'),
+                'alt' => 'Hasta 30% de descuento en todos los productos y 12 MSI',
+                'link' => route('catalogo'),
+            ],
+            [
+                'imagen' => asset('bannerdic6.jpg'),
                 'alt' => 'Hasta 30% de descuento en todos los productos y 12 MSI',
                 'link' => route('catalogo'),
             ],
