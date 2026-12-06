@@ -8,7 +8,47 @@
     @php
         $bannerSlides = [
             [
+                'imagen' => asset('ban301.jpg'),
+                'alt' => 'Hasta 30% de descuento en productos seleccionados y 12 MSI',
+                'link' => route('catalogo'),
+            ],
+            [
+                'imagen' => asset('bannerdic5.jpg'),
+                'alt' => 'Hasta 30% de descuento en productos seleccionados y 12 MSI',
+                'link' => route('catalogo'),
+            ],
+            [
+                'imagen' => asset('ban302.jpg'),
+                'alt' => 'Hasta 30% de descuento en productos seleccionados y 12 MSI',
+                'link' => route('catalogo'),
+            ],
+            [
+                'imagen' => asset('bannerdic6.jpg'),
+                'alt' => 'Hasta 30% de descuento en todos los productos y 12 MSI',
+                'link' => route('catalogo'),
+            ],
+            [
+                'imagen' => asset('ban303.jpg'),
+                'alt' => 'Hasta 30% de descuento en productos seleccionados y 12 MSI',
+                'link' => route('catalogo'),
+            ],
+            [
                 'imagen' => asset('bannerdic1.jpg'),
+                'alt' => 'Hasta 30% de descuento en todos los productos y 12 MSI',
+                'link' => route('catalogo'),
+            ],
+            [
+                'imagen' => asset('ban304.jpg'),
+                'alt' => 'Hasta 30% de descuento en productos seleccionados y 12 MSI',
+                'link' => route('catalogo'),
+            ],
+            [
+                'imagen' => asset('bannerdic3.jpg'),
+                'alt' => 'Hasta 30% de descuento en todos los productos y 12 MSI',
+                'link' => route('catalogo'),
+            ],
+            [
+                'imagen' => asset('ban305.jpg'),
                 'alt' => 'Hasta 30% de descuento en productos seleccionados y 12 MSI',
                 'link' => route('catalogo'),
             ],
@@ -18,22 +58,12 @@
                 'link' => route('catalogo'),
             ],
             [
-                'imagen' => asset('bannerdic3.jpg'),
-                'alt' => 'Hasta 30% de descuento en todos los productos y 12 MSI',
+                'imagen' => asset('ban306.jpg'),
+                'alt' => 'Hasta 30% de descuento en productos seleccionados y 12 MSI',
                 'link' => route('catalogo'),
             ],
             [
                 'imagen' => asset('bannerdic4.jpg'),
-                'alt' => 'Hasta 30% de descuento en todos los productos y 12 MSI',
-                'link' => route('catalogo'),
-            ],
-            [
-                'imagen' => asset('bannerdic5.jpg'),
-                'alt' => 'Hasta 30% de descuento en todos los productos y 12 MSI',
-                'link' => route('catalogo'),
-            ],
-            [
-                'imagen' => asset('bannerdic6.jpg'),
                 'alt' => 'Hasta 30% de descuento en todos los productos y 12 MSI',
                 'link' => route('catalogo'),
             ],
