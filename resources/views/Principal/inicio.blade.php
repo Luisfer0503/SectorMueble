@@ -8,7 +8,7 @@
     @php
         $bannerSlides = [
             [
-                'imagen' => asset('milan30.jpg'), ''
+                'imagen' => asset('milan30.jpg'),
                 'alt' => 'Hasta 30% de descuento en productos seleccionados y 12 MSI',
                 'link' => route('catalogo'),
             ],
