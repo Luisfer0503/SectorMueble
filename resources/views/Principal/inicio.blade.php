@@ -8,62 +8,62 @@
     @php
         $bannerSlides = [
             [
-                'imagen' => asset('milan30.jpg'),
+                'imagen' => asset('milan30.webp'),
                 'alt' => 'Hasta 30% de descuento en productos seleccionados y 12 MSI',
                 'link' => route('catalogo'),
             ],
             [
-                'imagen' => asset('aura20.jpg'),
+                'imagen' => asset('aura20.webp'),
                 'alt' => 'Hasta 30% de descuento en productos seleccionados y 12 MSI',
                 'link' => route('catalogo'),
             ],
             [
-                'imagen' => asset('bombay30.jpg'),
+                'imagen' => asset('bombay30.webp'),
                 'alt' => 'Hasta 30% de descuento en productos seleccionados y 12 MSI',
                 'link' => route('catalogo'),
             ],
             [
-                'imagen' => asset('concherto20.jpg'),
+                'imagen' => asset('concherto20.webp'),
                 'alt' => 'Hasta 30% de descuento en todos los productos y 12 MSI',
                 'link' => route('catalogo'),
             ],
             [
-                'imagen' => asset('bimba30.jpg'),
+                'imagen' => asset('bimba30.webp'),
                 'alt' => 'Hasta 30% de descuento en productos seleccionados y 12 MSI',
                 'link' => route('catalogo'),
             ],
             [
-                'imagen' => asset('milan20.jpg'),
+                'imagen' => asset('milan20.webp'),
                 'alt' => 'Hasta 30% de descuento en todos los productos y 12 MSI',
                 'link' => route('catalogo'),
             ],
             [
-                'imagen' => asset('zenit30.jpg'),
+                'imagen' => asset('zenit30.webp'),
                 'alt' => 'Hasta 30% de descuento en productos seleccionados y 12 MSI',
                 'link' => route('catalogo'),
             ],
             [
-                'imagen' => asset('bimba20.jpg'),
+                'imagen' => asset('bimba20.webp'),
                 'alt' => 'Hasta 30% de descuento en todos los productos y 12 MSI',
                 'link' => route('catalogo'),
             ],
             [
-                'imagen' => asset('aura30.jpg'),
+                'imagen' => asset('aura30.webp'),
                 'alt' => 'Hasta 30% de descuento en productos seleccionados y 12 MSI',
                 'link' => route('catalogo'),
             ],
             [
-                'imagen' => asset('bombay20.jpg'),
+                'imagen' => asset('bombay20.webp'),
                 'alt' => 'Hasta 30% de descuento en todos los productos y 12 MSI',
                 'link' => route('catalogo'),
             ],
             [
-                'imagen' => asset('concherto30.jpg'),
+                'imagen' => asset('concherto30.webp'),
                 'alt' => 'Hasta 30% de descuento en productos seleccionados y 12 MSI',
                 'link' => route('catalogo'),
             ],
             [
-                'imagen' => asset('zenit20.jpg'),
+                'imagen' => asset('zenit20.webp'),
                 'alt' => 'Hasta 30% de descuento en todos los productos y 12 MSI',
                 'link' => route('catalogo'),
             ],
@@ -124,7 +124,8 @@
                     <img src="{{ $bannerSlides[count($bannerSlides)-1]['imagen'] }}" 
                          alt="" 
                          class="hero-banner-img w-full h-full object-cover pointer-events-none select-none"
-                         loading="lazy">
+                         loading="lazy"
+                         decoding="async">
                 </a>
             </div>
 
@@ -135,6 +136,7 @@
                         <img src="{{ $slide['imagen'] }}" 
                              alt="{{ $slide['alt'] }}" 
                              class="hero-banner-img w-full h-full object-cover pointer-events-none select-none"
+                             decoding="async"
                              {{ $index === 0 ? 'fetchpriority="high"' : 'loading="lazy"' }}>
                     </a>
                 </div>
@@ -146,7 +148,8 @@
                     <img src="{{ $bannerSlides[0]['imagen'] }}" 
                          alt="" 
                          class="hero-banner-img w-full h-full object-cover pointer-events-none select-none"
-                         loading="lazy">
+                         loading="lazy"
+                         decoding="async">
                 </a>
             </div>
         </div>
@@ -226,7 +229,7 @@
         
         <!-- Imagen de Fondo Llamativa de Alta Resolución -->
         <div class="absolute inset-0 z-0">
-            <img src="{{ asset('inicio.png') }}" alt="Colección de Muebles de Autor Sector Mueble" class="w-full h-full object-cover object-center brightness-[1.02] contrast-[1.02] transition-transform duration-1000">
+            <img src="{{ asset('inicio.webp') }}" alt="Colección de Muebles de Autor Sector Mueble" loading="lazy" decoding="async" class="w-full h-full object-cover object-center brightness-[1.02] contrast-[1.02] transition-transform duration-1000">
             <!-- Overlay Ultra Transparente para Máxima Visibilidad de la Foto -->
             <div class="absolute inset-0 bg-gradient-to-t from-black/55 via-black/20 to-black/30"></div>
         </div>
@@ -283,7 +286,7 @@
                 <!-- Salas -->
                 @if(!empty($navMenuCategorias['salas']['visible']))
                 <a href="{{ route('catalogo', ['categoria' => 'Salas']) }}" class="group relative h-84 rounded-3xl overflow-hidden shadow-md hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-1.5">
-                    <img src="{{ asset('SALAS.png') }}" alt="Salas" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out">
+                    <img src="{{ asset('SALAS.webp') }}" alt="Salas" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent"></div>
                     <div class="absolute bottom-6 left-6 right-6 text-white flex flex-col justify-end">
                         <span class="text-[10px] font-bold text-[#FAF3E0] uppercase tracking-widest">Estancia Salas</span>
@@ -298,7 +301,7 @@
                 <!-- Recámaras -->
                 @if(!empty($navMenuCategorias['recamaras']['visible']))
                 <a href="{{ route('catalogo', ['categoria' => 'Dormitorio']) }}" class="group relative h-84 rounded-3xl overflow-hidden shadow-md hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-1.5">
-                    <img src="{{ asset('recamara.png') }}" alt="Recámaras" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out">
+                    <img src="{{ asset('recamara.webp') }}" alt="Recámaras" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent"></div>
                     <div class="absolute bottom-6 left-6 right-6 text-white flex flex-col justify-end">
                         <span class="text-[10px] font-bold text-[#FAF3E0] uppercase tracking-widest">Estancia Recámaras</span>
@@ -313,7 +316,7 @@
                 <!-- Comedor -->
                 @if(!empty($navMenuCategorias['comedor']['visible']))
                 <a href="{{ route('catalogo', ['categoria' => 'Comedor']) }}" class="group relative h-84 rounded-3xl overflow-hidden shadow-md hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-1.5">
-                    <img src="{{ asset('Comedor.png') }}" alt="Comedor" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out">
+                    <img src="{{ asset('Comedor.webp') }}" alt="Comedor" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent"></div>
                     <div class="absolute bottom-6 left-6 right-6 text-white flex flex-col justify-end">
                         <span class="text-[10px] font-bold text-[#FAF3E0] uppercase tracking-widest">Estancia Comedor</span>
@@ -342,7 +345,7 @@
 
             <!-- Contenedor Imagen con Hotspots -->
             <div class="relative w-full h-[450px] sm:h-[580px] rounded-3xl overflow-hidden shadow-2xl border border-stone-300/80">
-                <img src="{{ asset('imageninicio.png') }}" alt="Sala de Exhibición Interactiva" class="w-full h-full object-cover">
+                <img src="{{ asset('imageninicio.webp') }}" alt="Sala de Exhibición Interactiva" loading="lazy" decoding="async" class="w-full h-full object-cover">
 
                 @php
                     $hotspotsConfig = [
@@ -838,6 +841,30 @@
                         startAutoplay();
                     }
                 });
+            }
+
+            // Pausar autoplay cuando la pestaña está oculta o el carrusel está fuera de pantalla
+            let sliderInView = true;
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) {
+                    stopAutoplay();
+                } else if (sliderInView) {
+                    startAutoplay();
+                }
+            });
+
+            if (slider && 'IntersectionObserver' in window) {
+                const sliderObserver = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        sliderInView = entry.isIntersecting;
+                        if (sliderInView && !document.hidden) {
+                            startAutoplay();
+                        } else {
+                            stopAutoplay();
+                        }
+                    });
+                }, { threshold: 0.1 });
+                sliderObserver.observe(slider);
             }
 
             startAutoplay();

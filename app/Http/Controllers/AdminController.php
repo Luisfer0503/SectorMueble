@@ -18,6 +18,7 @@ use App\Models\AccesorioCategoria;
 use App\Models\TerminoCondicion;
 use App\Models\AvisoPrivacidad;
 use App\Models\PoliticaEnvio;
+use App\Services\ImageOptimizerService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Http;
@@ -229,39 +230,39 @@ class AdminController extends Controller
         }
 
         $file = $request->file('imagen_archivo');
-        $filename = time() . '_p1_' . Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) . '.' . $file->getClientOriginalExtension();
-        $file->move($folder, $filename);
+        $baseName1 = time() . '_p1_' . Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME));
+        $filename = ImageOptimizerService::storeUploadedImage($file, $folder, $baseName1, 1400, 80);
         $imagenUrl = 'storage/productos/' . $filename;
 
         $imagenSecundariaUrl = null;
         if ($request->hasFile('imagen_secundaria_archivo') && $request->file('imagen_secundaria_archivo')->isValid()) {
             $file2 = $request->file('imagen_secundaria_archivo');
-            $filename2 = time() . '_p2_' . Str::slug(pathinfo($file2->getClientOriginalName(), PATHINFO_FILENAME)) . '.' . $file2->getClientOriginalExtension();
-            $file2->move($folder, $filename2);
+            $baseName2 = time() . '_p2_' . Str::slug(pathinfo($file2->getClientOriginalName(), PATHINFO_FILENAME));
+            $filename2 = ImageOptimizerService::storeUploadedImage($file2, $folder, $baseName2, 1400, 80);
             $imagenSecundariaUrl = 'storage/productos/' . $filename2;
         }
 
         $dimLateral = null;
         if ($request->hasFile('imagen_dimension_lateral') && $request->file('imagen_dimension_lateral')->isValid()) {
             $fDim = $request->file('imagen_dimension_lateral');
-            $fName = time() . '_dim_lat_' . Str::slug(pathinfo($fDim->getClientOriginalName(), PATHINFO_FILENAME)) . '.' . $fDim->getClientOriginalExtension();
-            $fDim->move($folder, $fName);
+            $fBase = time() . '_dim_lat_' . Str::slug(pathinfo($fDim->getClientOriginalName(), PATHINFO_FILENAME));
+            $fName = ImageOptimizerService::storeUploadedImage($fDim, $folder, $fBase, 1400, 82);
             $dimLateral = 'storage/productos/' . $fName;
         }
 
         $dimFrontal = null;
         if ($request->hasFile('imagen_dimension_frontal') && $request->file('imagen_dimension_frontal')->isValid()) {
             $fDim = $request->file('imagen_dimension_frontal');
-            $fName = time() . '_dim_fro_' . Str::slug(pathinfo($fDim->getClientOriginalName(), PATHINFO_FILENAME)) . '.' . $fDim->getClientOriginalExtension();
-            $fDim->move($folder, $fName);
+            $fBase = time() . '_dim_fro_' . Str::slug(pathinfo($fDim->getClientOriginalName(), PATHINFO_FILENAME));
+            $fName = ImageOptimizerService::storeUploadedImage($fDim, $folder, $fBase, 1400, 82);
             $dimFrontal = 'storage/productos/' . $fName;
         }
 
         $dimSuperior = null;
         if ($request->hasFile('imagen_dimension_superior') && $request->file('imagen_dimension_superior')->isValid()) {
             $fDim = $request->file('imagen_dimension_superior');
-            $fName = time() . '_dim_sup_' . Str::slug(pathinfo($fDim->getClientOriginalName(), PATHINFO_FILENAME)) . '.' . $fDim->getClientOriginalExtension();
-            $fDim->move($folder, $fName);
+            $fBase = time() . '_dim_sup_' . Str::slug(pathinfo($fDim->getClientOriginalName(), PATHINFO_FILENAME));
+            $fName = ImageOptimizerService::storeUploadedImage($fDim, $folder, $fBase, 1400, 82);
             $dimSuperior = 'storage/productos/' . $fName;
         }
 
@@ -337,40 +338,40 @@ class AdminController extends Controller
         $imagenUrl = $producto->getRawOriginal('imagen_url');
         if ($request->hasFile('imagen_archivo') && $request->file('imagen_archivo')->isValid()) {
             $file = $request->file('imagen_archivo');
-            $filename = time() . '_p1_' . Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) . '.' . $file->getClientOriginalExtension();
-            $file->move($folder, $filename);
+            $baseName1 = time() . '_p1_' . Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME));
+            $filename = ImageOptimizerService::storeUploadedImage($file, $folder, $baseName1, 1400, 80);
             $imagenUrl = 'storage/productos/' . $filename;
         }
 
         $imagenSecundariaUrl = $producto->getRawOriginal('imagen_secundaria_url');
         if ($request->hasFile('imagen_secundaria_archivo') && $request->file('imagen_secundaria_archivo')->isValid()) {
             $file2 = $request->file('imagen_secundaria_archivo');
-            $filename2 = time() . '_p2_' . Str::slug(pathinfo($file2->getClientOriginalName(), PATHINFO_FILENAME)) . '.' . $file2->getClientOriginalExtension();
-            $file2->move($folder, $filename2);
+            $baseName2 = time() . '_p2_' . Str::slug(pathinfo($file2->getClientOriginalName(), PATHINFO_FILENAME));
+            $filename2 = ImageOptimizerService::storeUploadedImage($file2, $folder, $baseName2, 1400, 80);
             $imagenSecundariaUrl = 'storage/productos/' . $filename2;
         }
 
         $dimLateral = $producto->getRawOriginal('imagen_dimension_lateral');
         if ($request->hasFile('imagen_dimension_lateral') && $request->file('imagen_dimension_lateral')->isValid()) {
             $fDim = $request->file('imagen_dimension_lateral');
-            $fName = time() . '_dim_lat_' . Str::slug(pathinfo($fDim->getClientOriginalName(), PATHINFO_FILENAME)) . '.' . $fDim->getClientOriginalExtension();
-            $fDim->move($folder, $fName);
+            $fBase = time() . '_dim_lat_' . Str::slug(pathinfo($fDim->getClientOriginalName(), PATHINFO_FILENAME));
+            $fName = ImageOptimizerService::storeUploadedImage($fDim, $folder, $fBase, 1400, 82);
             $dimLateral = 'storage/productos/' . $fName;
         }
 
         $dimFrontal = $producto->getRawOriginal('imagen_dimension_frontal');
         if ($request->hasFile('imagen_dimension_frontal') && $request->file('imagen_dimension_frontal')->isValid()) {
             $fDim = $request->file('imagen_dimension_frontal');
-            $fName = time() . '_dim_fro_' . Str::slug(pathinfo($fDim->getClientOriginalName(), PATHINFO_FILENAME)) . '.' . $fDim->getClientOriginalExtension();
-            $fDim->move($folder, $fName);
+            $fBase = time() . '_dim_fro_' . Str::slug(pathinfo($fDim->getClientOriginalName(), PATHINFO_FILENAME));
+            $fName = ImageOptimizerService::storeUploadedImage($fDim, $folder, $fBase, 1400, 82);
             $dimFrontal = 'storage/productos/' . $fName;
         }
 
         $dimSuperior = $producto->getRawOriginal('imagen_dimension_superior');
         if ($request->hasFile('imagen_dimension_superior') && $request->file('imagen_dimension_superior')->isValid()) {
             $fDim = $request->file('imagen_dimension_superior');
-            $fName = time() . '_dim_sup_' . Str::slug(pathinfo($fDim->getClientOriginalName(), PATHINFO_FILENAME)) . '.' . $fDim->getClientOriginalExtension();
-            $fDim->move($folder, $fName);
+            $fBase = time() . '_dim_sup_' . Str::slug(pathinfo($fDim->getClientOriginalName(), PATHINFO_FILENAME));
+            $fName = ImageOptimizerService::storeUploadedImage($fDim, $folder, $fBase, 1400, 82);
             $dimSuperior = 'storage/productos/' . $fName;
         }
 
@@ -562,13 +563,13 @@ class AdminController extends Controller
                 $matFiles = $request->file('acabados_materiales');
                 if (is_array($matFiles) && isset($matFiles[$i]) && $matFiles[$i]->isValid()) {
                     $matFile = $matFiles[$i];
-                    $matFilename = time() . '_mat_' . $i . '_' . Str::slug(pathinfo($matFile->getClientOriginalName(), PATHINFO_FILENAME)) . '.' . $matFile->getClientOriginalExtension();
-                    $matFile->move($folder, $matFilename);
+                    $matBase = time() . '_mat_' . $i . '_' . Str::slug(pathinfo($matFile->getClientOriginalName(), PATHINFO_FILENAME));
+                    $matFilename = ImageOptimizerService::storeUploadedImage($matFile, $folder, $matBase, 800, 80);
                     $materialPath = 'storage/productos/' . $matFilename;
                 } elseif ($request->hasFile("acabados_materiales.{$i}") && $request->file("acabados_materiales.{$i}")->isValid()) {
                     $matFile = $request->file("acabados_materiales.{$i}");
-                    $matFilename = time() . '_mat_' . $i . '_' . Str::slug(pathinfo($matFile->getClientOriginalName(), PATHINFO_FILENAME)) . '.' . $matFile->getClientOriginalExtension();
-                    $matFile->move($folder, $matFilename);
+                    $matBase = time() . '_mat_' . $i . '_' . Str::slug(pathinfo($matFile->getClientOriginalName(), PATHINFO_FILENAME));
+                    $matFilename = ImageOptimizerService::storeUploadedImage($matFile, $folder, $matBase, 800, 80);
                     $materialPath = 'storage/productos/' . $matFilename;
                 }
 
@@ -576,18 +577,18 @@ class AdminController extends Controller
                 $muebleFiles = $request->file('acabados_muebles');
                 if (is_array($muebleFiles) && isset($muebleFiles[$i]) && $muebleFiles[$i]->isValid()) {
                     $muebleFile = $muebleFiles[$i];
-                    $muebleFilename = time() . '_acabmueble_' . $i . '_' . Str::slug(pathinfo($muebleFile->getClientOriginalName(), PATHINFO_FILENAME)) . '.' . $muebleFile->getClientOriginalExtension();
-                    $muebleFile->move($folder, $muebleFilename);
+                    $muebleBase = time() . '_acabmueble_' . $i . '_' . Str::slug(pathinfo($muebleFile->getClientOriginalName(), PATHINFO_FILENAME));
+                    $muebleFilename = ImageOptimizerService::storeUploadedImage($muebleFile, $folder, $muebleBase, 1400, 80);
                     $mueblePath = 'storage/productos/' . $muebleFilename;
                 } elseif ($request->hasFile("acabados_muebles.{$i}") && $request->file("acabados_muebles.{$i}")->isValid()) {
                     $muebleFile = $request->file("acabados_muebles.{$i}");
-                    $muebleFilename = time() . '_acabmueble_' . $i . '_' . Str::slug(pathinfo($muebleFile->getClientOriginalName(), PATHINFO_FILENAME)) . '.' . $muebleFile->getClientOriginalExtension();
-                    $muebleFile->move($folder, $muebleFilename);
+                    $muebleBase = time() . '_acabmueble_' . $i . '_' . Str::slug(pathinfo($muebleFile->getClientOriginalName(), PATHINFO_FILENAME));
+                    $muebleFilename = ImageOptimizerService::storeUploadedImage($muebleFile, $folder, $muebleBase, 1400, 80);
                     $mueblePath = 'storage/productos/' . $muebleFilename;
                 } elseif ($request->hasFile("colores_imagenes.{$i}") && $request->file("colores_imagenes.{$i}")->isValid()) {
                     $muebleFile = $request->file("colores_imagenes.{$i}");
-                    $muebleFilename = time() . '_col_' . $i . '_' . Str::slug(pathinfo($muebleFile->getClientOriginalName(), PATHINFO_FILENAME)) . '.' . $muebleFile->getClientOriginalExtension();
-                    $muebleFile->move($folder, $muebleFilename);
+                    $muebleBase = time() . '_col_' . $i . '_' . Str::slug(pathinfo($muebleFile->getClientOriginalName(), PATHINFO_FILENAME));
+                    $muebleFilename = ImageOptimizerService::storeUploadedImage($muebleFile, $folder, $muebleBase, 1400, 80);
                     $mueblePath = 'storage/productos/' . $muebleFilename;
                 }
 
@@ -1953,25 +1954,26 @@ class AdminController extends Controller
             mkdir($folder, 0755, true);
         }
 
-        $filename = 'zapato_' . time() . '_' . Str::random(6) . '.jpg';
-        $relativeUrl = 'storage/zapatos/' . $filename;
-        $fullPath = $folder . '/' . $filename;
+        $baseName = 'zapato_' . time() . '_' . Str::random(6);
 
-        // Guardar la imagen según el formato enviado
+        // Guardar la imagen según el formato enviado (optimizada a WebP)
         if ($request->hasFile('imagen_archivo')) {
-            $request->file('imagen_archivo')->move($folder, $filename);
+            $filename = ImageOptimizerService::storeUploadedImage($request->file('imagen_archivo'), $folder, $baseName, 1400, 80);
         } elseif ($request->filled('imagen_base64')) {
             $base64 = $request->imagen_base64;
             if (preg_match('/^data:image\/(\w+);base64,/', $base64, $type)) {
                 $base64Data = substr($base64, strpos($base64, ',') + 1);
                 $imageData = base64_decode($base64Data);
-                file_put_contents($fullPath, $imageData);
+                $filename = ImageOptimizerService::storeBinaryImage($imageData, $folder, $baseName, 1400, 80, 'jpg');
             } else {
                 return response()->json(['success' => false, 'error' => 'Formato de imagen en base64 no válido.'], 400);
             }
         } else {
             return response()->json(['success' => false, 'error' => 'No se proporcionó ninguna imagen.'], 400);
         }
+
+        $relativeUrl = 'storage/zapatos/' . $filename;
+        $fullPath = $folder . '/' . $filename;
 
         // Analizar la imagen con IA (Gemini Vision API o Detector Inteligente Fallback)
         $aiResult = $this->analizarZapatoConIA($fullPath);
@@ -3118,24 +3120,25 @@ class AdminController extends Controller
             mkdir($folder, 0755, true);
         }
 
-        $filename = 'ropa_' . time() . '_' . Str::random(6) . '.jpg';
-        $relativeUrl = 'storage/ropa/' . $filename;
-        $fullPath = $folder . '/' . $filename;
+        $baseName = 'ropa_' . time() . '_' . Str::random(6);
 
         if ($request->hasFile('imagen_archivo')) {
-            $request->file('imagen_archivo')->move($folder, $filename);
+            $filename = ImageOptimizerService::storeUploadedImage($request->file('imagen_archivo'), $folder, $baseName, 1400, 80);
         } elseif ($request->filled('imagen_base64')) {
             $base64 = $request->imagen_base64;
             if (preg_match('/^data:image\/(\w+);base64,/', $base64, $type)) {
                 $base64Data = substr($base64, strpos($base64, ',') + 1);
                 $imageData = base64_decode($base64Data);
-                file_put_contents($fullPath, $imageData);
+                $filename = ImageOptimizerService::storeBinaryImage($imageData, $folder, $baseName, 1400, 80, 'jpg');
             } else {
                 return response()->json(['success' => false, 'error' => 'Formato de imagen en base64 no válido.'], 400);
             }
         } else {
             return response()->json(['success' => false, 'error' => 'No se proporcionó ninguna imagen.'], 400);
         }
+
+        $relativeUrl = 'storage/ropa/' . $filename;
+        $fullPath = $folder . '/' . $filename;
 
         $aiResult = $this->analizarRopaConIA($fullPath);
 
@@ -3519,12 +3522,8 @@ class AdminController extends Controller
         }
 
         if ($request->hasFile('imagen_archivo')) {
-            $ext = strtolower($request->file('imagen_archivo')->getClientOriginalExtension() ?: 'jpg');
-            if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'])) {
-                $ext = 'jpg';
-            }
-            $filename = 'accesorio_' . time() . '_' . Str::random(6) . '.' . $ext;
-            $request->file('imagen_archivo')->move($folder, $filename);
+            $baseName = 'accesorio_' . time() . '_' . Str::random(6);
+            $filename = ImageOptimizerService::storeUploadedImage($request->file('imagen_archivo'), $folder, $baseName, 1400, 80);
             return 'storage/accesorios/' . $filename;
         }
 
@@ -3534,8 +3533,8 @@ class AdminController extends Controller
                 $base64Data = substr($base64, strpos($base64, ',') + 1);
                 $imageData = base64_decode($base64Data);
                 if ($imageData !== false) {
-                    $filename = 'accesorio_' . time() . '_' . Str::random(6) . '.jpg';
-                    file_put_contents($folder . '/' . $filename, $imageData);
+                    $baseName = 'accesorio_' . time() . '_' . Str::random(6);
+                    $filename = ImageOptimizerService::storeBinaryImage($imageData, $folder, $baseName, 1400, 80, 'jpg');
                     return 'storage/accesorios/' . $filename;
                 }
             }
