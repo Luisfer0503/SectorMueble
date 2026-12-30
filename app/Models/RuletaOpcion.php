@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class RuletaOpcion extends Model
 {
@@ -13,7 +14,7 @@ class RuletaOpcion extends Model
 
     protected $table = 'ruleta_opciones';
 
-    public const CACHE_KEY = 'ruleta_opciones_activas';
+    public const CACHE_KEY = 'ruleta_opciones_activas_v2';
     public const CACHE_TTL = 300; // 5 minutos
 
     private static ?Collection $activasMemoryCache = null;
@@ -47,7 +48,8 @@ class RuletaOpcion extends Model
     }
 
     /**
-     * Obtiene las opciones activas de la ruleta cacheadas en memoria y en Cache.
+     * Obtiene las opciones activas de la ruleta cacheadas como arreglo plano
+     * (compatible con Laravel 13 serializable_classes=false) e hidratadas a Collection.
      */
     public static function getActivas(): Collection
     {
@@ -55,9 +57,21 @@ class RuletaOpcion extends Model
             return self::$activasMemoryCache;
         }
 
-        self::$activasMemoryCache = Cache::remember(self::CACHE_KEY, self::CACHE_TTL, function () {
-            return self::where('activo', true)->orderBy('posicion', 'asc')->get();
+        $rows = Cache::remember(self::CACHE_KEY, self::CACHE_TTL, function () {
+            return DB::table('ruleta_opciones')
+                ->where('activo', true)
+                ->orderBy('posicion', 'asc')
+                ->get()
+                ->map(fn ($row) => (array) $row)
+                ->all();
         });
+
+        if (!is_array($rows)) {
+            Cache::forget(self::CACHE_KEY);
+            $rows = [];
+        }
+
+        self::$activasMemoryCache = self::hydrate($rows);
 
         return self::$activasMemoryCache;
     }

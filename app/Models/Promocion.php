@@ -63,7 +63,7 @@ class Promocion extends Model
     /**
      * Caché estática por solicitud y caché persistente para evitar consultas repetidas (N+1) e I/O innecesario.
      */
-    public const CACHE_KEY = 'promocion_activa_cache';
+    public const CACHE_KEY = 'promocion_activa_cache_v2';
     public const CACHE_TTL = 300; // 5 minutos
 
     private static ?self $activaCache = null;
@@ -102,7 +102,8 @@ class Promocion extends Model
     }
 
     /**
-     * Obtiene la promoción activa actual (cacheada en memoria por petición y en Cache para reducir consultas e I/O).
+     * Obtiene la promoción activa actual (cacheada como arreglo plano en Cache para compatibilidad
+     * con Laravel 13 serializable_classes=false, y memoizada en memoria por petición).
      */
     public static function getActiva(): ?self
     {
@@ -114,25 +115,32 @@ class Promocion extends Model
 
         try {
             $cached = Cache::remember(self::CACHE_KEY, self::CACHE_TTL, function () {
-                $promo = self::where('activa', true)->orderByDesc('updated_at')->first();
-                $ids = [];
+                $promoRow = DB::table('promociones')
+                    ->where('activa', true)
+                    ->orderByDesc('updated_at')
+                    ->first();
 
-                if ($promo) {
+                $ids = [];
+                if ($promoRow) {
                     $ids = DB::table('promocion_producto')
-                        ->where('promocion_id', $promo->id)
+                        ->where('promocion_id', $promoRow->id)
                         ->pluck('producto_id')
                         ->map(fn ($id) => (int) $id)
                         ->all();
                 }
 
                 return [
-                    'promo' => $promo,
+                    'promo' => $promoRow ? (array) $promoRow : null,
                     'ids' => $ids,
                 ];
             });
 
-            self::$activaCache = $cached['promo'] ?? null;
-            $ids = $cached['ids'] ?? [];
+            $promoAttrs = is_array($cached) ? ($cached['promo'] ?? null) : null;
+            $ids = is_array($cached) ? ($cached['ids'] ?? []) : [];
+
+            self::$activaCache = is_array($promoAttrs)
+                ? (new self())->newFromBuilder($promoAttrs)
+                : null;
             self::$productosActivosMap = !empty($ids) ? array_fill_keys($ids, true) : [];
 
             return self::$activaCache;
