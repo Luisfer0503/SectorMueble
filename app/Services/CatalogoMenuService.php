@@ -10,6 +10,8 @@ class CatalogoMenuService
     public const CACHE_KEY = 'menu_categorias_conteo';
     public const CACHE_TTL = 300; // 5 minutos
 
+    private static ?array $memoryCache = null;
+
     /**
      * Mapeo de categorías oficiales y sus variaciones / sinónimos.
      */
@@ -37,12 +39,19 @@ class CatalogoMenuService
 
     /**
      * Obtiene la estructura del menú filtrada (solo categorías y subcategorías con artículos > 0).
+     * Memoizado en memoria por solicitud para evitar lecturas repetidas en múltiples vistas/parciales.
      */
     public static function obtenerMenu(): array
     {
-        return Cache::remember(self::CACHE_KEY, self::CACHE_TTL, function () {
+        if (self::$memoryCache !== null) {
+            return self::$memoryCache;
+        }
+
+        self::$memoryCache = Cache::remember(self::CACHE_KEY, self::CACHE_TTL, function () {
             return self::calcularMenu();
         });
+
+        return self::$memoryCache;
     }
 
     /**
@@ -50,6 +59,7 @@ class CatalogoMenuService
      */
     public static function limpiarCache(): void
     {
+        self::$memoryCache = null;
         Cache::forget(self::CACHE_KEY);
     }
 

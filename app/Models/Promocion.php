@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -60,8 +61,11 @@ class Promocion extends Model
     ];
 
     /**
-     * Caché estática por solicitud para evitar consultas repetidas (N+1).
+     * Caché estática por solicitud y caché persistente para evitar consultas repetidas (N+1) e I/O innecesario.
      */
+    public const CACHE_KEY = 'promocion_activa_cache';
+    public const CACHE_TTL = 300; // 5 minutos
+
     private static ?self $activaCache = null;
     private static bool $activaCargada = false;
     private static ?array $productosActivosMap = null;
@@ -78,13 +82,14 @@ class Promocion extends Model
     }
 
     /**
-     * Limpia la caché en memoria de la promoción activa.
+     * Limpia la caché en memoria y persistente de la promoción activa.
      */
     public static function limpiarCache(): void
     {
         self::$activaCache = null;
         self::$activaCargada = false;
         self::$productosActivosMap = null;
+        Cache::forget(self::CACHE_KEY);
     }
 
     /**
@@ -97,7 +102,7 @@ class Promocion extends Model
     }
 
     /**
-     * Obtiene la promoción activa actual (cacheada durante la petición).
+     * Obtiene la promoción activa actual (cacheada en memoria por petición y en Cache para reducir consultas e I/O).
      */
     public static function getActiva(): ?self
     {
@@ -108,25 +113,27 @@ class Promocion extends Model
         self::$activaCargada = true;
 
         try {
-            if (!Schema::hasTable('promociones')) {
-                self::$activaCache = null;
-                self::$productosActivosMap = [];
-                return null;
-            }
+            $cached = Cache::remember(self::CACHE_KEY, self::CACHE_TTL, function () {
+                $promo = self::where('activa', true)->orderByDesc('updated_at')->first();
+                $ids = [];
 
-            $promo = self::where('activa', true)->orderByDesc('updated_at')->first();
-            self::$activaCache = $promo;
+                if ($promo) {
+                    $ids = DB::table('promocion_producto')
+                        ->where('promocion_id', $promo->id)
+                        ->pluck('producto_id')
+                        ->map(fn ($id) => (int) $id)
+                        ->all();
+                }
 
-            if ($promo) {
-                $ids = DB::table('promocion_producto')
-                    ->where('promocion_id', $promo->id)
-                    ->pluck('producto_id')
-                    ->map(fn ($id) => (int) $id)
-                    ->all();
-                self::$productosActivosMap = array_fill_keys($ids, true);
-            } else {
-                self::$productosActivosMap = [];
-            }
+                return [
+                    'promo' => $promo,
+                    'ids' => $ids,
+                ];
+            });
+
+            self::$activaCache = $cached['promo'] ?? null;
+            $ids = $cached['ids'] ?? [];
+            self::$productosActivosMap = !empty($ids) ? array_fill_keys($ids, true) : [];
 
             return self::$activaCache;
         } catch (\Throwable $e) {

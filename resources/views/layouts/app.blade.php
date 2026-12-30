@@ -140,7 +140,7 @@
 @endauth
 
 @php
-    $ruletaOpcionesData = \App\Models\RuletaOpcion::where('activo', true)->orderBy('posicion', 'asc')->get();
+    $ruletaOpcionesData = \App\Models\RuletaOpcion::getActivas();
     $cuponSesion = session()->get('cupon');
     $haJugadoRuleta = (auth()->check() && auth()->user()->ruleta_jugada) || session('ruleta_jugada') || session()->has('cupon') || request()->cookie('sm_ruleta_played') === 'true';
 @endphp
